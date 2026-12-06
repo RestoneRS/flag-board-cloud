@@ -79,9 +79,10 @@ git push -u origin main
 1. Netlify → Add new site → **Import an existing project**。
 2. 选择 GitHub，授权并选中刚推送的仓库。
 3. Netlify 会读取根目录的 `netlify.toml`：
-   - Publish directory：`.`（同时托管 `index.html`）
+   - Build command：`node netlify/build.mjs`
+   - Publish directory：`dist`
    - Functions directory：`netlify/functions`
-   - Build command：留空
+   构建脚本只把 `index.html` 复制到 `dist`。即使代码仓库里同时存在 `data/board.json`，它也不会被当作静态文件公开。
 4. 点击 Deploy。
 
 ### 3. 设置环境变量
@@ -303,5 +304,6 @@ Worker 版接口与 Netlify 版完全一致。切换时只需把前端的 `CLOUD
 ## 七、数据仓库与密钥边界
 
 - `GH_TOKEN`、`TEAM_PASSCODE`、`SESSION_SECRET` 只放在 Netlify 环境变量（或 Cloudflare Secrets）中，绝不写进前端或公开仓库。
-- 私有数据仓库只放 `data/board.json`；前端仓库可以公开。
+- 推荐把代码和数据分成两个仓库：前端/代码仓库可以公开，私有仓库只放 `data/board.json`。
+- 如果代码和数据放在同一个私有仓库（例如都叫 `hhu_flag`），`netlify/build.mjs` 只把 `index.html` 复制到 `dist` 发布，`data/board.json` 不会被 Netlify 当静态文件公开。
 - Token 是无状态 HMAC，`/api/logout` 只让前端清除本地 Token；修改 `SESSION_SECRET` 会让所有已发 Token 失效。
