@@ -63,6 +63,8 @@ revision + updatedAt + board
 
 ### 1. 安装依赖
 
+需要 Node.js 20+（Wrangler 4 的要求）。
+
 ```bash
 cd worker
 npm install

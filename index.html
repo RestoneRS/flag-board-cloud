@@ -3921,11 +3921,20 @@
 
   async function initCloudMode() {
     if (!/^https?:$/.test(location.protocol)) return;
+    let pingOk = false;
     try {
       const ping = await apiCall('/api/ping');
-      if (!ping || ping.ok !== true || ping.app !== 'flag-board') return;
+      pingOk = !!ping && ping.ok === true && ping.app === 'flag-board';
     } catch (_) {
-      return; // 未配置 Worker 或同源没有后端，保持纯本机模式
+      pingOk = false;
+    }
+    if (!pingOk) {
+      if (CLOUD_API_BASE) {
+        showToast('云端接口不可达，暂时使用本机保存');
+      } else if (/\.github\.io$/i.test(location.hostname)) {
+        showToast('未配置 Worker 地址：请在 index.html 顶部填写 FLAG_CLOUD_API_BASE');
+      }
+      return;
     }
     CLOUD.enabled = true;
     CLOUD.token = readStoredToken();
