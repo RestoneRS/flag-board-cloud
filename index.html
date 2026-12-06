@@ -1,0 +1,4713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5v5 腰旗橄榄球战术护腕卡</title>
+<meta name="flag-cloud-api" content="">
+<style>
+  :root{
+    --ink:#1f2430;
+    --muted:#6b7280;
+    --bg:#eef0f3;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding:18px 12px 40px;
+  }
+  .view{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+  .editor-view{ display:none; }
+  body.editing .overview-view{ display:none; }
+  body.editing .editor-view{ display:flex; }
+
+  h1{
+    margin:0;
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  .sub{
+    margin:4px 0 0;
+    font-size:12px;
+    color:var(--muted);
+  }
+  button{
+    font:inherit;
+    font-size:13px;
+    padding:7px 12px;
+    border-radius:8px;
+    border:1px solid #d7dae0;
+    background:#fff;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  button:hover{ background:#f5f6f8; }
+  button.primary{
+    background:#24487c;
+    border-color:#24487c;
+    color:#fff;
+  }
+  button.primary:hover{ background:#1d3b67; }
+  button:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+  }
+  button:disabled:hover{ background:#fff; }
+  button.confirm-clear{
+    background:#c0392b;
+    border-color:#c0392b;
+    color:#fff;
+  }
+  button.confirm-clear:hover{ background:#a93226; }
+  .board-wrap{
+    width:min(1080px,100%);
+    background:#fff;
+    border-radius:10px;
+    box-shadow:0 10px 30px rgba(31,36,48,.12), 0 2px 6px rgba(31,36,48,.06);
+    overflow:hidden;
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    background:#fff;
+    touch-action:none;
+    user-select:none;
+    outline:none;
+  }
+  #overviewCanvas{ cursor:pointer; }
+  .hint{
+    width:min(1080px,100%);
+    font-size:12px;
+    line-height:1.8;
+    color:var(--muted);
+  }
+  .hint b{ color:#2a3a55; font-weight:600; }
+
+  .toast{
+    position:fixed;
+    top:18px;
+    left:50%;
+    transform:translate(-50%, -8px);
+    max-width:90vw;
+    padding:9px 16px;
+    border-radius:10px;
+    background:#24487c;
+    color:#fff;
+    font-size:13px;
+    line-height:1.5;
+    box-shadow:0 8px 24px rgba(31,36,48,.22);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  /* ---------- 单格绘制页 ---------- */
+  /* Fluent 2–style editor chrome: command-bar grouping, 32px density, 4px controls */
+  :root{
+    --tb-ink:#242424;
+    --tb-muted:#5c5c5c;
+    --tb-surface:#ffffff;
+    --tb-surface-alt:#f5f5f5;
+    --tb-border:#d1d1d1;
+    --tb-border-soft:#e5e5e5;
+    --tb-accent:#24487c;
+    --tb-accent-hover:#1d3b67;
+    --tb-accent-soft:#e8eef7;
+    --tb-danger:#b3261e;
+    --tb-danger-hover:#8c1d18;
+    --tb-radius:4px;
+    --tb-radius-surface:8px;
+    --tb-control-h:32px;
+    --tb-style-h:30px;
+    --tb-gap:8px;
+    --tb-motion:150ms;
+    --tb-shadow:0 1px 2px rgba(0,0,0,.06);
+    --tb-shadow-menu:0 8px 24px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.08);
+  }
+  .od-icon{
+    display:inline-block;
+    inline-size:var(--od-icon-size,1em);
+    block-size:var(--od-icon-size,1em);
+    flex:none;
+  }
+  [hidden]:not([hidden="until-found" i]){ display:none !important; }
+
+  .editor-bar{
+    width:min(880px,100%);
+  }
+  .command-toolbar{
+    display:flex;
+    flex-direction:column;
+    background:var(--tb-surface);
+    border:1px solid var(--tb-border-soft);
+    border-radius:var(--tb-radius-surface);
+    box-shadow:var(--tb-shadow);
+    color:var(--tb-ink);
+  }
+  .toolbar-main{
+    display:flex;
+    align-items:center;
+    gap:var(--tb-gap);
+    min-height:48px;
+    padding:8px;
+    flex-wrap:nowrap;
+  }
+  .editor-heading{
+    flex:1 1 auto;
+    min-width:0;
+  }
+  .editor-heading h2{
+    margin:0;
+    font-size:15px;
+    font-weight:650;
+    line-height:1.3;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .editor-heading p{
+    margin:2px 0 0;
+    font-size:11px;
+    line-height:1.4;
+    color:var(--tb-muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .toolbar-controls{
+    display:flex;
+    align-items:center;
+    gap:var(--tb-gap);
+    flex:none;
+  }
+  .tb-btn,
+  .seg-btn,
+  .compact-btn,
+  .menu-item{
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  .tb-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:var(--tb-control-h);
+    height:var(--tb-control-h);
+    padding:0 8px;
+    border:1px solid transparent;
+    border-radius:var(--tb-radius);
+    background:transparent;
+    color:var(--tb-ink);
+    font-size:13px;
+    line-height:1;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:background-color var(--tb-motion) ease, color var(--tb-motion) ease, border-color var(--tb-motion) ease;
+  }
+  .tb-btn:not(:disabled):hover{ background:var(--tb-surface-alt); }
+  .tb-btn:not(:disabled):active{ background:#ebebeb; }
+  .tb-btn:disabled,
+  .tb-btn:disabled:hover{
+    opacity:.3;
+    background:transparent;
+    cursor:not-allowed;
+  }
+  .tb-btn:focus-visible,
+  .seg-btn:focus-visible,
+  .compact-btn:focus-visible,
+  .menu-item:focus-visible{
+    outline:2px solid var(--tb-accent);
+    outline-offset:2px;
+    z-index:1;
+  }
+  .tb-btn--icon{ width:var(--tb-control-h); padding:0; }
+  .tb-btn .od-icon,
+  .seg-btn .od-icon{ --od-icon-size:18px; }
+  .tb-label{ display:inline; }
+
+  .seg{
+    display:inline-flex;
+    align-items:center;
+    border:1px solid var(--tb-border);
+    border-radius:var(--tb-radius);
+    background:var(--tb-surface);
+  }
+  .seg-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:var(--tb-control-h);
+    height:var(--tb-control-h);
+    padding:0 10px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    color:var(--tb-ink);
+    font-size:13px;
+    line-height:1;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:background-color var(--tb-motion) ease, color var(--tb-motion) ease;
+  }
+  .seg-btn:first-child{ border-radius:3px 0 0 3px; }
+  .seg-btn:last-child{ border-radius:0 3px 3px 0; }
+  .seg-btn:only-child{ border-radius:3px; }
+  .seg-btn + .seg-btn{ border-left:1px solid var(--tb-border); }
+  .seg-btn:not(:disabled):hover{ background:var(--tb-surface-alt); }
+  .seg-btn.active{
+    background:var(--tb-accent);
+    color:#fff;
+  }
+  .seg-btn.active:not(:disabled):hover{ background:var(--tb-accent-hover); }
+  .seg-btn:focus-visible{ outline-offset:-2px; }
+  .seg-btn.active:focus-visible{ outline-color:#fff; }
+  .toolbar-divider{
+    width:1px;
+    height:20px;
+    background:var(--tb-border-soft);
+    flex:none;
+  }
+  .history-group{ display:flex; align-items:center; gap:4px; }
+  .more-wrap{ position:relative; display:flex; }
+
+  .toolbar-context{
+    display:flex;
+    align-items:center;
+    gap:var(--tb-gap);
+    min-height:48px;
+    padding:8px;
+    border-top:1px solid var(--tb-border-soft);
+    max-height:56px;
+    opacity:1;
+    overflow:hidden;
+    transition:max-height var(--tb-motion) ease, opacity var(--tb-motion) ease, padding var(--tb-motion) ease;
+  }
+  .toolbar-context.is-collapsed{
+    max-height:0;
+    min-height:0;
+    padding-top:0;
+    padding-bottom:0;
+    border-top-width:0;
+    opacity:0;
+    pointer-events:none;
+  }
+  .ctx-divider{
+    width:1px;
+    height:20px;
+    background:var(--tb-border-soft);
+    flex:none;
+  }
+  .style-group{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    flex:none;
+  }
+  .style-label{
+    font-size:11px;
+    color:var(--tb-muted);
+    white-space:nowrap;
+  }
+  .seg--sm .seg-btn{
+    min-width:var(--tb-style-h);
+    height:var(--tb-style-h);
+    padding:0 8px;
+  }
+  .seg--icons .seg-btn{
+    width:var(--tb-style-h);
+    padding:0;
+  }
+  .seg--icons .seg-btn .od-icon{ --od-icon-size:18px; }
+  .seg--path .seg-btn .od-icon{ --od-icon-size:17px; }
+
+  .style-group--compact{ display:none; position:relative; }
+  .compact-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    height:var(--tb-style-h);
+    padding:0 6px 0 8px;
+    border:1px solid var(--tb-border);
+    border-radius:var(--tb-radius);
+    background:var(--tb-surface);
+    color:var(--tb-ink);
+    font-size:12px;
+    line-height:1;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:background-color var(--tb-motion) ease, border-color var(--tb-motion) ease;
+  }
+  .compact-btn:hover{ background:var(--tb-surface-alt); }
+  .compact-btn[aria-expanded="true"]{
+    border-color:var(--tb-accent);
+    box-shadow:inset 0 0 0 1px var(--tb-accent);
+  }
+  .compact-icon{ display:inline-flex; --od-icon-size:16px; }
+  .compact-chevron{ --od-icon-size:12px; color:var(--tb-muted); }
+  .compact-label{ display:inline; }
+
+  .style-echo{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    height:var(--tb-style-h);
+    padding:0 8px;
+    margin-left:auto;
+    border:1px solid var(--tb-border);
+    border-radius:999px;
+    background:var(--tb-surface);
+    color:var(--tb-ink);
+    font-size:12px;
+    line-height:1;
+    white-space:nowrap;
+    flex:none;
+    transition:border-color var(--tb-motion) ease;
+  }
+  .style-echo.is-editing{ background:#fff; }
+  .echo-marks{ display:inline-flex; align-items:center; gap:2px; }
+  .echo-end,
+  .echo-line{ display:inline-flex; --od-icon-size:15px; }
+  .echo-text--short{ display:none; }
+
+  .popover-menu{
+    position:absolute;
+    top:calc(100% + 6px);
+    right:0;
+    z-index:55;
+    min-width:184px;
+    max-height:calc(100vh - 96px);
+    overflow:auto;
+    padding:4px;
+    border:1px solid var(--tb-border-soft);
+    border-radius:var(--tb-radius-surface);
+    background:var(--tb-surface);
+    box-shadow:var(--tb-shadow-menu);
+  }
+  .popover-menu--compact{
+    left:0;
+    right:auto;
+    min-width:168px;
+  }
+  .menu-title{
+    margin:4px 8px 6px;
+    font-size:11px;
+    line-height:1.4;
+    color:var(--tb-muted);
+  }
+  .menu-sep{
+    height:1px;
+    margin:4px;
+    background:var(--tb-border-soft);
+  }
+  .menu-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    min-height:34px;
+    padding:6px 8px;
+    border:0;
+    border-radius:var(--tb-radius);
+    background:transparent;
+    color:var(--tb-ink);
+    font-size:13px;
+    line-height:1.35;
+    white-space:nowrap;
+    text-align:left;
+    cursor:pointer;
+  }
+  .menu-item .od-icon{ --od-icon-size:16px; }
+  .menu-item:hover{ background:var(--tb-surface-alt); }
+  .menu-item:focus-visible{ outline-offset:-2px; }
+  .menu-item--danger{ color:var(--tb-danger); }
+  .menu-item--danger:hover{ background:#fdf3f2; }
+  .menu-item.confirm-clear{
+    background:var(--tb-danger);
+    color:#fff;
+  }
+  .menu-item.confirm-clear:hover{ background:var(--tb-danger-hover); }
+  .menu-item:disabled,
+  .menu-item:disabled:hover{
+    opacity:.4;
+    background:transparent;
+    cursor:not-allowed;
+  }
+  .menu-check{
+    display:none;
+    margin-left:auto;
+    --od-icon-size:14px;
+    color:var(--tb-accent);
+  }
+  .compact-option[aria-checked="true"]{
+    background:var(--tb-accent-soft);
+    color:var(--tb-accent);
+  }
+  .compact-option[aria-checked="true"] .menu-check{ display:block; }
+
+  .compact-icon > svg,
+  .echo-end > svg,
+  .echo-line > svg{ display:none; }
+  [data-value="arrow"] > .i-arrow,
+  [data-value="bar"] > .i-bar,
+  [data-value="dot"] > .i-dot,
+  [data-value="solid"] > .i-solid,
+  [data-value="dashed"] > .i-dashed,
+  [data-value="zigzag"] > .i-zigzag{ display:block; }
+
+  @media (max-width:719px){
+    .toolbar-main{
+      min-height:52px;
+      gap:6px;
+      padding:8px;
+    }
+    .toolbar-context{
+      min-height:52px;
+      gap:6px;
+      padding:8px;
+    }
+    .toolbar-controls{ gap:6px; }
+    .editor-heading p{ display:none; }
+    .editor-heading h2{ font-size:14px; }
+    .tb-back .tb-label,
+    .seg-label,
+    .tb-label--more{ display:none; }
+    .tb-btn,
+    .seg-btn,
+    .seg--sm .seg-btn{
+      min-width:36px;
+      width:auto;
+      height:36px;
+    }
+    .tb-btn--icon,
+    .seg--icons .seg-btn,
+    .seg--path .seg-btn{
+      width:36px;
+      padding:0;
+    }
+    .seg--path .seg-btn{ min-width:36px; }
+    .compact-btn{
+      width:auto;
+      min-width:36px;
+      height:36px;
+      padding:0 6px;
+    }
+    .style-echo{
+      height:36px;
+      padding:0 8px;
+    }
+    .style-group--full{ display:none; }
+    .style-group--compact{ display:block; }
+    .echo-text--full{ display:none; }
+    .echo-text--short{ display:inline; }
+    .popover-menu,
+    .popover-menu--compact{
+      position:fixed;
+      top:auto;
+      left:12px;
+      right:12px;
+      bottom:12px;
+      min-width:0;
+      max-height:60vh;
+      overflow:auto;
+      padding:6px;
+      animation:tb-sheet-in var(--tb-motion) ease-out;
+    }
+    .menu-title{ margin:6px 8px 8px; }
+    .menu-item{
+      min-height:42px;
+      font-size:14px;
+    }
+  }
+  @media (max-width:479px){
+    .compact-label{ display:none; }
+  }
+  @media (max-width:359px){
+    .echo-text--short{ display:none; }
+    .style-echo{ padding-inline:6px; }
+    .toolbar-context{ gap:4px; }
+  }
+  @keyframes tb-sheet-in{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .toolbar-context,
+    .tb-btn,
+    .seg-btn,
+    .compact-btn,
+    .style-echo,
+    .popover-menu{
+      transition:none !important;
+      animation:none !important;
+    }
+  }
+
+  .editor-board{
+    width:min(880px,100%);
+    background:#fff;
+    border-radius:10px;
+    box-shadow:0 10px 30px rgba(31,36,48,.12), 0 2px 6px rgba(31,36,48,.06);
+    overflow:hidden;
+  }
+  .editor-hint{ width:min(880px,100%); }
+
+  /* ---------- 主页面命令条 ---------- */
+  .overview-bar{
+    width:min(1080px,100%);
+  }
+  .overview-heading{
+    flex:1 1 auto;
+    min-width:0;
+  }
+  .overview-heading h1{
+    margin:0;
+    font-size:16px;
+    font-weight:700;
+    line-height:1.3;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .overview-heading .sub{
+    margin:2px 0 0;
+    font-size:11px;
+    line-height:1.4;
+    color:var(--tb-muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .overview-context{
+    overflow:visible;
+    max-height:none;
+  }
+  .page-group{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    flex:none;
+  }
+  .page-indicator{
+    min-width:44px;
+    padding:0 4px;
+    text-align:center;
+    font-size:12px;
+    font-variant-numeric:tabular-nums;
+    color:var(--tb-muted);
+    white-space:nowrap;
+  }
+  .layout-wrap{
+    position:relative;
+    display:flex;
+    flex:none;
+  }
+  .layout-wrap .compact-btn > .od-icon:first-child{ --od-icon-size:16px; }
+  .overview-status .od-icon{ --od-icon-size:15px; }
+  .overview-status.is-editing{
+    border-color:var(--tb-accent);
+    background:var(--tb-accent-soft);
+    color:var(--tb-accent);
+  }
+  .tb-btn--primary{
+    background:var(--tb-accent);
+    border-color:var(--tb-accent);
+    color:#fff;
+    font-weight:600;
+  }
+  .tb-btn--primary:not(:disabled):hover{
+    background:var(--tb-accent-hover);
+    border-color:var(--tb-accent-hover);
+  }
+  .tb-btn--primary:not(:disabled):active{ background:#16315a; }
+  .tb-btn--primary:disabled,
+  .tb-btn--primary:disabled:hover{
+    background:#e0e0e0;
+    border-color:#e0e0e0;
+    color:#8a8a8a;
+    opacity:1;
+  }
+  @media (max-width:719px){
+    .overview-heading .sub{ display:none; }
+    .overview-heading h1{ font-size:14px; }
+    .page-indicator{ min-width:36px; padding:0; font-size:11px; }
+  }
+  @media (max-width:379px){
+    .overview-context{ gap:4px; }
+  }
+  @media (max-width:359px){
+    .overview-status .echo-text{ display:none; }
+    .page-indicator{ min-width:30px; }
+  }
+
+  /* ---------- 多页导出选择 ---------- */
+  .export-modal{
+    position:fixed;
+    inset:0;
+    background:rgba(20,26,38,.42);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+    z-index:60;
+  }
+  .export-modal.open{ display:flex; }
+  .export-dialog{
+    width:min(640px,96vw);
+    background:#fff;
+    border-radius:12px;
+    padding:18px 18px 14px;
+    box-shadow:0 18px 50px rgba(20,26,38,.3);
+  }
+  .export-dialog h3{
+    margin:0 0 10px;
+    font-size:16px;
+  }
+  .export-pages{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:10px;
+    max-height:60vh;
+    overflow:auto;
+    padding:2px;
+  }
+  .export-page-card{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    padding:8px;
+    border:1px solid #e1e4e9;
+    border-radius:10px;
+    background:#fff;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .export-page-card:hover{ background:#f7f8fa; }
+  .export-page-head{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-weight:600;
+  }
+  .export-page-head input{ margin:0; width:15px; height:15px; }
+  .export-page-thumb{
+    display:block;
+    width:100%;
+    aspect-ratio:16 / 10;
+    object-fit:contain;
+    background:#fff;
+    border:1px solid #eef0f3;
+    border-radius:6px;
+  }
+  .export-page-meta{ font-size:11px; color:var(--muted); }
+  .export-hint{
+    margin:10px 0 12px;
+    font-size:11px;
+    line-height:1.5;
+    color:var(--muted);
+  }
+  .export-hint.warn{ color:#b33a2e; }
+  .export-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  @media print{
+    html,body{
+      width:var(--print-w,180mm);
+      height:var(--print-h,100mm);
+      margin:0;
+      padding:0;
+      background:#fff;
+      display:block;
+      overflow:hidden;
+    }
+    .overview-bar,.hint,.editor-bar,.editor-view,.export-modal{ display:none !important; }
+    .overview-view{ display:block !important; }
+    .board-wrap{
+      width:var(--print-w,180mm);
+      height:var(--print-h,100mm);
+      margin:0;
+      border-radius:0;
+      box-shadow:none;
+      overflow:visible;
+    }
+    #overviewCanvas{
+      width:var(--print-w,180mm);
+      height:var(--print-h,100mm);
+      display:block;
+    }
+    *{
+      -webkit-print-color-adjust:exact;
+      print-color-adjust:exact;
+    }
+  }
+</style>
+<style id="collabStyle">
+  /* ---------- 云端协作：口令 / 刷新 / 保存 / 冲突（叠加在 Open Design 主题之上） ---------- */
+  .user-chip{
+    font-size:12px;
+    color:var(--muted,#6b7280);
+    padding:6px 10px;
+    border-radius:999px;
+    background:rgba(31,36,48,.06);
+    white-space:nowrap;
+  }
+  .login-overlay{
+    position:fixed;
+    inset:0;
+    z-index:80;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background:rgba(20,26,38,.55);
+    padding:16px;
+  }
+  .login-overlay.open{ display:flex; }
+  .login-card{
+    width:min(360px,94vw);
+    background:#fff;
+    border-radius:14px;
+    padding:20px 20px 16px;
+    box-shadow:0 18px 50px rgba(20,26,38,.3);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .login-card h3{ margin:0; font-size:17px; }
+  .login-hint{ margin:0; font-size:12px; line-height:1.5; color:var(--muted,#6b7280); }
+  .login-card label{ display:flex; flex-direction:column; gap:4px; font-size:12px; color:#2a3a55; }
+  .login-card input{
+    font:inherit;
+    font-size:13px;
+    padding:8px 10px;
+    border:1px solid #d7dae0;
+    border-radius:8px;
+    outline:none;
+  }
+  .login-card input:focus{ border-color:#24487c; }
+  .login-error{ margin:0; min-height:16px; font-size:12px; color:#b33a2e; }
+  .login-card button{ align-self:flex-end; font:inherit; font-size:13px; padding:7px 14px; border-radius:8px; border:1px solid #24487c; background:#24487c; color:#fff; cursor:pointer; }
+  .login-card button:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .submit-dialog{ width:min(520px,96vw); }
+  .export-hint{ white-space:pre-line; }
+  .conflict-actions{ flex-wrap:wrap; }
+
+  .editor-board{ display:flex; align-items:stretch; }
+  .editor-stage{ flex:1 1 auto; min-width:0; }
+</style>
+<style id="pageSizeStyle">@page{ size:180mm 100mm; margin:0; }</style>
+</head>
+<body>
+
+<main class="view overview-view" id="overviewView">
+  <div class="overview-bar">
+    <div class="command-toolbar">
+      <div class="toolbar-main" role="toolbar" aria-label="战术板主工具条">
+        <div class="overview-heading">
+          <h1 title="5v5 腰旗橄榄球战术护腕卡">5v5 腰旗橄榄球战术护腕卡</h1>
+          <p class="sub" id="pageSub">12.5 × 7 cm · 15 格 · 白底打印版</p>
+        </div>
+
+        <div class="toolbar-controls">
+          <button type="button" id="openEditorBtn" class="tb-btn tb-btn--primary" disabled title="进入选中格子的单格绘制页" aria-label="进入绘制">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m4 20 4.2-1 9.6-9.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"/>
+              <path d="m12.8 6.4 3 3"/>
+            </svg>
+            <span>进入绘制</span>
+          </button>
+
+          <div class="more-wrap">
+            <button type="button" id="overviewMoreBtn" class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="overviewMoreMenu" title="更多操作" aria-label="更多操作">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+                <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+                <circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+              </svg>
+              <span class="tb-label tb-label--more">更多</span>
+            </button>
+            <div class="popover-menu" id="overviewMoreMenu" role="menu" aria-label="更多操作" hidden>
+              <p class="menu-title" role="presentation">页面</p>
+              <button type="button" id="addPageBtn" class="menu-item" role="menuitem" data-menu-close title="新增一页（最多 10 页）">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>新增页</span>
+              </button>
+              <button type="button" id="delPageBtn" class="menu-item menu-item--danger" role="menuitem" data-menu-close disabled title="删除当前页（至少保留 1 页）">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 15h6"/>
+                </svg>
+                <span>删除当前页</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <p class="menu-title" role="presentation">内容</p>
+              <button type="button" id="clearCellBtn" class="menu-item menu-item--danger" role="menuitem" disabled title="清空选中格子的路线">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>
+                </svg>
+                <span data-clear-label>清空本格</span>
+              </button>
+              <button type="button" id="clearAllBtn" class="menu-item menu-item--danger" role="menuitem" data-menu-close disabled title="清空本页全部格子的路线">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h12"/><path d="M8 7V5h4v2"/><path d="m5 7 .8 13h8.4L15 7"/><path d="m17 3 4 4M21 3l-4 4"/>
+                </svg>
+                <span>清空本页</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <p class="menu-title" role="presentation">文件</p>
+              <button type="button" id="exportBtn" class="menu-item" role="menuitem" data-menu-close title="导出 PDF 或 PNG，可勾选最多 3 页（护腕容量）">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>
+                </svg>
+                <span>导出 PDF/PNG</span>
+              </button>
+              <button type="button" id="saveLocalBtn" class="menu-item" role="menuitem" data-menu-close title="保存到本机浏览器存储，不生成文件（Ctrl+S）">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4"/><path d="M8 20v-6h8v6"/>
+                </svg>
+                <span>保存</span>
+              </button>
+              <button type="button" id="loadLocalBtn" class="menu-item" role="menuitem" data-menu-close title="从本机浏览器存储载入上次保存的内容">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7h6l2 2h10l-1.5 9H4.5L3 7Z"/><path d="M3 7V5h6l2 2"/>
+                </svg>
+                <span>载入</span>
+              </button>
+              <button type="button" id="printBtn" class="menu-item" role="menuitem" data-menu-close title="打印预览当前页">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 8V4h10v4"/><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 13h10v7H7z"/>
+                </svg>
+                <span>打印预览</span>
+              </button>
+              <button type="button" id="exportDataBtn" class="menu-item" role="menuitem" data-menu-close title="把当前战术板导出为 JSON 数据文件">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>
+                </svg>
+                <span>导出数据（JSON）</span>
+              </button>
+              <button type="button" id="importDataBtn" class="menu-item" role="menuitem" data-menu-close title="从 JSON 数据文件导入战术板">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20V9"/><path d="m7 13 5-5 5 5"/><path d="M5 4h14"/>
+                </svg>
+                <span>导入数据（JSON）</span>
+              </button>
+            </div>
+          </div>
+
+          <span class="user-chip" id="cloudStatus" hidden></span>
+          <button type="button" id="refreshBtn" class="tb-btn" hidden title="从云端读取最新战术板（会丢弃本机未保存修改）">刷新最新</button>
+          <button type="button" id="saveCloudBtn" class="tb-btn tb-btn--primary" hidden title="把当前战术板保存到云端（带版本校验）">保存到云端</button>
+          <button type="button" id="logoutBtn" class="tb-btn" hidden title="退出共享口令">退出</button>
+        </div>
+      </div>
+
+      <div class="toolbar-context overview-context" role="toolbar" aria-label="页面与排版">
+        <div class="page-group" role="group" aria-label="翻页">
+          <button type="button" id="prevPageBtn" class="tb-btn tb-btn--icon" disabled title="上一页" aria-label="上一页">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <span class="page-indicator" id="pageIndicator" role="status" aria-live="polite" aria-label="第 1 / 1 页" title="第 1 / 1 页">1 / 1</span>
+          <button type="button" id="nextPageBtn" class="tb-btn tb-btn--icon" disabled title="下一页" aria-label="下一页">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <span class="ctx-divider" aria-hidden="true"></span>
+
+        <div class="layout-wrap">
+          <button type="button" id="layoutToggleBtn" class="compact-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="layoutMenu" title="排版：12.5 × 7 cm · 5×3 · 15 格" aria-label="排版：12.5 × 7 cm · 5×3 · 15 格">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>
+            </svg>
+            <span id="layoutToggleLabel">15 格</span>
+            <svg class="od-icon compact-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="popover-menu popover-menu--compact" id="layoutMenu" role="menu" aria-label="排版" hidden>
+            <p class="menu-title" role="presentation">排版</p>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="false" data-layout="large" title="18 × 10 cm · 6×4 · 24 格">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>
+              <span>18 × 10 cm · 24 格</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="false" data-layout="small43" title="12.5 × 7 cm · 4×3 · 12 格">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>
+              <span>12.5 × 7 cm · 12 格</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="true" data-layout="small53" title="12.5 × 7 cm · 5×3 · 15 格">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>
+              <span>12.5 × 7 cm · 15 格</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="style-echo overview-status" id="selectionEcho" role="status" aria-live="polite" aria-atomic="true" title="单击画布中的格子以选中">
+          <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>
+            <circle cx="12" cy="12" r="2.2"/>
+          </svg>
+          <span class="echo-text echo-text--full" id="selectionEchoText">未选择格子</span>
+          <span class="echo-text echo-text--short" id="selectionEchoTextShort">未选择</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="overviewCanvas" tabindex="0"></canvas>
+  </div>
+
+  <p class="hint">
+    <b>进入单格：</b>单击选中格子，<b>双击格子</b>（触屏为快速点按两次）或按 <b>Enter</b> 进入单格绘制页；也可点“进入绘制”。右侧状态胶囊会显示当前选中的行与格。<br>
+    <b>翻页：</b>用第二行的“上一页 / 下一页”切换页面；“更多”菜单里的“新增页”最多创建 10 页，“删除当前页”至少保留 1 页。新页均为默认 5×3 空白板，各页独立保存线路、球员位置与排版。<br>
+    <b>排版与输出：</b>第二行的“排版”下拉可切换 18 × 10 cm（24 格，6×4）、12.5 × 7 cm（12 格，4×3）、12.5 × 7 cm（15 格，5×3）；“更多”菜单里的“导出 PDF/PNG”会列出全部战术卡缩略图，可勾选最多 3 张（护腕容量）；“打印预览”按当前页输出，四周至少保留 3 mm 安全边。<br>
+    <b>保存与清空：</b>“更多”菜单里的“保存”或 <b>Ctrl+S</b> 将全部页面写入本机浏览器存储，“载入”可随时恢复；“清空本格”需再点一次确认，“清空本页”会清空当前页全部格子。<br>
+    <b>云端（服务器模式）：</b>打开网址需先输入团队共享口令；所有人读写同一份战术板。“刷新最新”拉取云端版本，“保存到云端”会在版本不一致时提示冲突，可拉取最新或强制覆盖。<br>
+    <b>本地备份：</b>“更多”里的“保存/载入”使用本机浏览器存储；“导出数据/导入数据（JSON）”可应急备份、迁移或覆盖前留档。
+  </p>
+</main>
+
+<div class="export-modal" id="exportModal">
+  <div class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <h3 id="exportTitle">选择导出页面（最多 3 页，护腕容量）</h3>
+    <div class="export-pages" id="exportPageList"></div>
+    <p class="export-hint" id="exportHint">护腕最多容纳 3 张；选满 3 张时自动排成一张 A4（纵向 3 条，便于裁剪），1–2 张按原方式导出。</p>
+    <div class="export-actions">
+      <button id="exportCancelBtn">取消</button>
+      <button id="exportPdfConfirmBtn" class="primary">导出 PDF</button>
+      <button id="exportPngConfirmBtn">导出 PNG</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importDataInput" accept=".json,application/json" hidden>
+
+<div class="export-modal" id="conflictModal">
+  <div class="export-dialog submit-dialog" role="dialog" aria-modal="true" aria-labelledby="conflictTitle">
+    <h3 id="conflictTitle">云端已有更新的版本</h3>
+    <p class="export-hint" id="conflictHint"></p>
+    <div class="export-actions conflict-actions">
+      <button id="conflictCancelBtn">取消</button>
+      <button id="conflictBackupBtn">先导出 JSON，再拉取最新</button>
+      <button id="conflictPullBtn">拉取最新（放弃我的修改）</button>
+      <button id="conflictForceBtn" class="primary">强制覆盖保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="login-overlay" id="authOverlay">
+  <form class="login-card" id="authForm">
+    <h3>输入共享口令</h3>
+    <p class="login-hint">这是小圈子共用的战术板。输入团队口令后即可读取和保存同一份云端数据。</p>
+    <label>共享口令
+      <input id="authPassword" type="password" autocomplete="current-password" maxlength="128" required>
+    </label>
+    <p class="login-error" id="authError" role="alert"></p>
+    <button type="submit" class="primary" id="authSubmitBtn">进入战术板</button>
+  </form>
+</div>
+
+<div class="toast" id="layoutToast" role="status" aria-live="polite"></div>
+
+<main class="view editor-view" id="editorView">
+  <div class="editor-bar">
+    <div class="command-toolbar">
+      <div class="toolbar-main" role="toolbar" aria-label="单格绘制主工具条">
+        <button type="button" class="tb-btn tb-back" id="backBtn" title="返回 24 格（Esc）" aria-label="返回 24 格">
+          <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>
+          </svg>
+          <span class="tb-label">返回</span>
+        </button>
+
+        <div class="editor-heading">
+          <h2 id="editorTitle">单格绘制</h2>
+          <p>单击球员开始画线 · 单击线路编辑样式</p>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="seg" role="group" aria-label="编辑模式">
+            <button type="button" id="moveModeBtn" class="seg-btn" aria-pressed="false" title="移动球员（M）" aria-label="移动球员（M）">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18M3 12h18"/>
+                <path d="m8.5 6.5 3.5-3.5 3.5 3.5M8.5 17.5l3.5 3.5 3.5-3.5M6.5 8.5 3 12l3.5 3.5M17.5 8.5 21 12l-3.5 3.5"/>
+              </svg>
+              <span class="seg-label">移动球员</span>
+            </button>
+            <button type="button" id="routeModeBtn" class="seg-btn active" aria-pressed="true" title="画路线（R）" aria-label="画路线（R）">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m4 20 4.2-1 9.6-9.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"/>
+                <path d="m12.8 6.4 3 3"/>
+              </svg>
+              <span class="seg-label">画路线</span>
+            </button>
+          </div>
+
+          <span class="toolbar-divider" aria-hidden="true"></span>
+
+          <div class="history-group">
+            <button type="button" id="undoTurnBtn" class="tb-btn tb-btn--icon" title="撤销（Ctrl+Z）" aria-label="撤销最近创建的转折点">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 7 4 12l5 5"/><path d="M4 12h9a6 6 0 0 1 6 6v1"/>
+              </svg>
+            </button>
+            <button type="button" id="redoTurnBtn" class="tb-btn tb-btn--icon" title="回滚（Ctrl+Shift+Z）" aria-label="回滚最近撤销的转折点">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 7 5 5-5 5"/><path d="M20 12h-9a6 6 0 0 0-6 6v1"/>
+              </svg>
+            </button>
+          </div>
+
+          <span class="toolbar-divider" aria-hidden="true"></span>
+
+          <div class="more-wrap">
+            <button type="button" id="moreBtn" class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" title="更多操作" aria-label="更多操作">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+                <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+                <circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+              </svg>
+              <span class="tb-label tb-label--more">更多</span>
+            </button>
+            <div class="popover-menu" id="moreMenu" role="menu" aria-label="更多操作" hidden>
+              <p class="menu-title" role="presentation">更多操作</p>
+              <button type="button" id="editorClearBtn" class="menu-item menu-item--danger" role="menuitem" title="清空本格路线">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>
+                </svg>
+                <span data-clear-label>清空本格</span>
+              </button>
+              <button type="button" id="editorClearAllBtn" class="menu-item menu-item--danger" role="menuitem" title="清空本页全部路线">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h12"/><path d="M8 7V5h4v2"/><path d="m5 7 .8 13h8.4L15 7"/><path d="m17 3 4 4M21 3l-4 4"/>
+                </svg>
+                <span>清空本页</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" id="editorExportBtn" class="menu-item" role="menuitem" title="导出 PDF 或 PNG">
+                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>
+                </svg>
+                <span>导出 PDF/PNG</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-context" id="styleToolbar" role="toolbar" aria-label="画线样式">
+        <div class="seg seg--sm seg--path" role="group" aria-label="路径类型">
+          <button type="button" id="lineStyleBtn" class="seg-btn active" aria-pressed="true" title="直线折线" aria-label="直线折线">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19 20 5"/>
+              <circle cx="4" cy="19" r="1.6" fill="currentColor" stroke="none"/>
+              <circle cx="20" cy="5" r="1.6" fill="currentColor" stroke="none"/>
+            </svg>
+            <span class="seg-label">直线</span>
+          </button>
+          <button type="button" id="curveStyleBtn" class="seg-btn" aria-pressed="false" title="手绘曲线" aria-label="手绘曲线">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17c4.5 0 3-10 8-10s4.5 10 8 10"/>
+              <circle cx="4" cy="17" r="1.6" fill="currentColor" stroke="none"/>
+              <circle cx="20" cy="7" r="1.6" fill="currentColor" stroke="none"/>
+            </svg>
+            <span class="seg-label">曲线</span>
+          </button>
+        </div>
+
+        <span class="ctx-divider" aria-hidden="true"></span>
+
+        <div class="style-group style-group--full" role="group" aria-labelledby="endStyleLabel">
+          <span class="style-label" id="endStyleLabel">末端</span>
+          <div class="seg seg--sm seg--icons">
+            <button type="button" id="endArrowBtn" class="seg-btn active" aria-pressed="true" title="箭头（跑动终点）" aria-label="箭头（跑动终点）">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h13"/><path d="m13 7 5 5-5 5"/>
+              </svg>
+            </button>
+            <button type="button" id="endBarBtn" class="seg-btn" aria-pressed="false" title="短横线（掩护，常搭配虚线）" aria-label="短横线（掩护，常搭配虚线）">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h12"/><path d="M15 7v10"/>
+              </svg>
+            </button>
+            <button type="button" id="endDotBtn" class="seg-btn" aria-pressed="false" title="圆点（停止跑动）" aria-label="圆点（停止跑动）">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h11"/><circle cx="17.5" cy="12" r="2.6" fill="currentColor" stroke="none"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="style-group style-group--compact">
+          <button type="button" id="endCompactBtn" class="compact-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="endCompactMenu" title="末端样式：箭头" aria-label="末端样式：箭头">
+            <span class="compact-icon" id="endCompactIcon" data-value="arrow">
+              <svg class="od-icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h13"/><path d="m13 7 5 5-5 5"/>
+              </svg>
+              <svg class="od-icon i-bar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h12"/><path d="M15 7v10"/>
+              </svg>
+              <svg class="od-icon i-dot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h11"/><circle cx="17.5" cy="12" r="2.6" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <span class="compact-label" id="endCompactLabel">箭头</span>
+            <svg class="od-icon compact-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="popover-menu popover-menu--compact" id="endCompactMenu" role="menu" aria-label="末端样式" hidden>
+            <p class="menu-title" role="presentation">末端样式</p>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="true" data-dim="end" data-value="arrow" title="箭头（跑动终点）">
+              <svg class="od-icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h13"/><path d="m13 7 5 5-5 5"/>
+              </svg>
+              <span>箭头 · 跑动终点</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="false" data-dim="end" data-value="bar" title="短横线（掩护，常搭配虚线）">
+              <svg class="od-icon i-bar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h12"/><path d="M15 7v10"/>
+              </svg>
+              <span>短横线 · 掩护</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="false" data-dim="end" data-value="dot" title="圆点（停止跑动）">
+              <svg class="od-icon i-dot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h11"/><circle cx="17.5" cy="12" r="2.6" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>圆点 · 停止跑动</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <span class="ctx-divider" aria-hidden="true"></span>
+
+        <div class="style-group style-group--full" role="group" aria-labelledby="lineStyleLabel">
+          <span class="style-label" id="lineStyleLabel">线型</span>
+          <div class="seg seg--sm seg--icons">
+            <button type="button" id="lineSolidBtn" class="seg-btn active" aria-pressed="true" title="实线" aria-label="实线">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h18"/>
+              </svg>
+            </button>
+            <button type="button" id="lineDashedBtn" class="seg-btn" aria-pressed="false" title="虚线" aria-label="虚线">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h4M10 12h4M17 12h4"/>
+              </svg>
+            </button>
+            <button type="button" id="lineZigzagBtn" class="seg-btn" aria-pressed="false" title="锯齿 · 之字线" aria-label="锯齿 · 之字线">
+              <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 13.5 6.5 9l3.5 6 3.5-6 3.5 6 3-4.5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="style-group style-group--compact">
+          <button type="button" id="lineCompactBtn" class="compact-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="lineCompactMenu" title="线型：实线" aria-label="线型：实线">
+            <span class="compact-icon" id="lineCompactIcon" data-value="solid">
+              <svg class="od-icon i-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/></svg>
+              <svg class="od-icon i-dashed" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4M10 12h4M17 12h4"/></svg>
+              <svg class="od-icon i-zigzag" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5 6.5 9l3.5 6 3.5-6 3.5 6 3-4.5"/></svg>
+            </span>
+            <span class="compact-label" id="lineCompactLabel">实线</span>
+            <svg class="od-icon compact-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="popover-menu popover-menu--compact" id="lineCompactMenu" role="menu" aria-label="线型" hidden>
+            <p class="menu-title" role="presentation">线型</p>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="true" data-dim="line" data-value="solid" title="实线">
+              <svg class="od-icon i-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/></svg>
+              <span>实线</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="false" data-dim="line" data-value="dashed" title="虚线">
+              <svg class="od-icon i-dashed" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4M10 12h4M17 12h4"/></svg>
+              <span>虚线</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+            <button type="button" class="menu-item compact-option" role="menuitemradio" aria-checked="false" data-dim="line" data-value="zigzag" title="锯齿 · 之字线">
+              <svg class="od-icon i-zigzag" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5 6.5 9l3.5 6 3.5-6 3.5 6 3-4.5"/></svg>
+              <span>锯齿 · 之字线</span>
+              <svg class="od-icon menu-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="style-echo" id="styleEcho" role="status" aria-live="polite" aria-atomic="true" title="新建路线使用当前样式">
+          <span class="echo-marks" aria-hidden="true">
+            <span class="echo-end" id="styleEchoEnd" data-value="arrow">
+              <svg class="od-icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13"/><path d="m13 7 5 5-5 5"/></svg>
+              <svg class="od-icon i-bar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h12"/><path d="M15 7v10"/></svg>
+              <svg class="od-icon i-dot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h11"/><circle cx="17.5" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span class="echo-line" id="styleEchoLine" data-value="solid">
+              <svg class="od-icon i-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/></svg>
+              <svg class="od-icon i-dashed" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4M10 12h4M17 12h4"/></svg>
+              <svg class="od-icon i-zigzag" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5 6.5 9l3.5 6 3.5-6 3.5 6 3-4.5"/></svg>
+            </span>
+          </span>
+          <span class="echo-text echo-text--full" id="styleEchoText">新建默认</span>
+          <span class="echo-text echo-text--short" id="styleEchoTextShort">新建</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="editor-board">
+    <div class="editor-stage">
+      <canvas id="editorCanvas" tabindex="0"></canvas>
+    </div>
+  </div>
+
+  <p class="hint editor-hint">
+    <b>模式：</b>「<b>移动球员</b>」(M) 拖动球员图标布阵；光标纵向距起球线 2px 内时，球员图标纵向吸附到线上，横向仍可自由移动；「<b>画路线</b>」(R) 用于画线，两个模式互斥、当前模式高亮。<br>
+    <b>画线：</b>子模式「<b>直线</b>」单击无线路球员图标开始 → 单击落点添加转折点 → <b>右键或 Esc</b> 结束；「<b>曲线</b>」在无线路球员图标上<b>按住拖动</b>，抬起后自动生成平滑曲线。<br>
+    <b>样式：</b>「<b>末端</b>」箭头 / 短横线 / 圆点 ×「<b>线型</b>」实线 / 虚线 / 锯齿 可自由组合；未选线路时胶囊显示新建默认，单击已有线路后显示<b>编辑中 · 第 N 条</b>，点击空白处取消选中并恢复新建默认。清空本格收在「更多」菜单，需再点一次确认。<br>
+    <b>转折点：</b>单击图标或线路显示转折点；<b>左键单击转折点继续绘制</b>（拖动可移动转折点），右键退出绘制；点击空白处收起转折点。曲线显示控制点，拖动即可调整弧度。路线起点随对应球员图标移动，不在转折点列表中单独拖拽。<br>
+    <b>撤销 / 回滚：</b><b>↶ / Ctrl+Z</b> 撤销最近创建的转折点，<b>↷ / Ctrl+Shift+Z</b> 回滚；选中线路时只作用于该线路，未选中时按全部转折点创建顺序处理；未画线时按 <b>Esc</b> 或返回按钮回到 24 格页面。
+  </p>
+</main>
+
+<script>
+  // 部署到 GitHub Pages 时，把这里改成你的 Cloudflare Worker 地址，例如：
+  // window.FLAG_CLOUD_API_BASE = 'https://flag-board-api.your-name.workers.dev';
+  // 留空则请求同源 /api（自托管或本地 node server 时可用）。
+  // 也可以用 URL 参数临时覆盖：?api=https://xxx.workers.dev
+  window.FLAG_CLOUD_API_BASE = '';
+</script>
+<script>
+(() => {
+  'use strict';
+
+  /* ================= 尺寸与版式（mm） ================= */
+  const PAGE_MARGIN = 3;                  // 四周至少内缩 3mm，避免打印边界裁切
+  const LAYOUTS = {
+    // 18×10cm：6×4 共 24 格
+    large: { w: 180, h: 100, cols: 6, rows: 4, label: '18 × 10 cm', short: '18x10_6x4' },
+    // 12.5×7cm：4×3 共 12 格（取 24 格左上区域）
+    small43: { w: 125, h: 70, cols: 4, rows: 3, label: '12.5 × 7 cm', short: '12.5x7_4x3' },
+    // 12.5×7cm：5×3 共 15 格（取 24 格左上区域，格子自动调整）
+    small53: { w: 125, h: 70, cols: 5, rows: 3, label: '12.5 × 7 cm', short: '12.5x7_5x3' }
+  };
+  const DEFAULT_LAYOUT_KEY = 'small53';   // 新页默认使用 12.5 × 7 cm 5×3 排版
+  let layoutKey = DEFAULT_LAYOUT_KEY;     // 当前页排版
+  const SAVE_KEY = 'flag-board-save-v1';  // 沿用旧键，自动兼容历史存档
+  const SAVE_VERSION = 2;
+  const MAX_PAGES = 10;          // 最多创建 10 张战术卡
+  const EXPORT_MAX_PAGES = 3;    // 护腕一次最多容纳 3 张
+  const CELL_W = 29;    // 单格设计宽度
+  const CELL_H = 23.5;  // 单格设计高度
+  const OVERVIEW_RES = 24;        // 总览画布分辨率 px/mm（18cm 宽约 4320px，导出 PNG 约 610dpi）
+  const EDITOR_RES = 36;          // 单格页分辨率 px/mm
+
+  /* 单格阵型（图标为原尺寸的 70%） */
+  const BASE_Y = CELL_H * 2 / 3;   // 起球线从底部起 1/3（即距顶部 2/3）
+  const ICON_R = 1.5;
+  const Q_R = 1.4;
+  const ICON_FONT = 1.85;
+  const Q_OFFSET = 4.5;
+  const DEFAULT_POSITIONS = {
+    X: { x: 8, y: BASE_Y },
+    C: { x: CELL_W / 2, y: BASE_Y },
+    Y: { x: 20, y: BASE_Y },
+    Z: { x: 24.5, y: BASE_Y },
+    Q: { x: CELL_W / 2, y: BASE_Y + Q_OFFSET }
+  };
+  // 起球线吸附：保持原 2px @12px/mm 的吸附带宽，不随总览分辨率提升而收窄
+  const SNAP_DIST_MM = 2 / 12;
+
+  /* 线型 */
+  const ROUTE_W = 0.5;
+  const ARROW_LEN = 1.6;   // 
+  const ARROW_HALF = 0.75;  // 
+  const BASE_COLOR = '#d6dae0';     // 起球线：细浅灰实线
+  const BASE_LINE_W = 0.22;
+  const BORDER_COLOR = '#c2c7cf';   // 格线：较粗浅灰实线
+  const BORDER_LINE_W = 0.5;
+  const BASELINE_INSET = BORDER_LINE_W / 2 + 0.45;  // 起球线与格线留缝，不相交覆盖
+  const HANDLE_R = 0.6;          // 原 0.85 的 50%
+  const HANDLE_LINE_W = 0.16;
+  const NODE_HIT_R = 1.5;
+  const DRAG_THRESHOLD = 0.7;
+
+  /* 手绘曲线：笔迹采集与平滑 */
+  const MIN_POINT_DIST = 0.8;   // mm，笔迹采集最小距离
+  const RDP_EPSILON = 0.6;      // mm，RDP 抽稀容差
+  const BEZIER_STEPS = 10;      // 每段贝塞尔命中检测采样数
+
+  /* 末端样式与线型 */
+  const DOT_R = 0.5;            // mm，实心圆点半径
+  const BAR_HALF = 1.2;         // mm，短横线半长
+  const DASH_ON = 1.2;          // mm，虚线段长
+  const DASH_OFF = 0.8;         // mm，虚线间隔
+  const ZIG_AMP = 0.6;          // mm，zigzag 法向摆幅
+  const ZIG_STEP = 1.5;         // mm，zigzag 主轴步长
+
+  /* 固定配色（无调色器） */
+  const colors = {
+    C:  '#2F5F9E',  // 蓝
+    X:  '#D9A400',  // 黄
+    Y:  '#7A3FA8',  // 紫
+    Z:  '#2E7D4A',  // 绿
+    Q:  '#B33A2E'   // 红
+  };
+  const ICON_KEYS = ['C', 'X', 'Y', 'Z', 'Q'];
+
+  /* ================= DOM ================= */
+  const overviewCanvas = document.getElementById('overviewCanvas');
+  const octx = overviewCanvas.getContext('2d');
+  overviewCanvas.width = Math.round(LAYOUTS[layoutKey].w * OVERVIEW_RES);
+  overviewCanvas.height = Math.round(LAYOUTS[layoutKey].h * OVERVIEW_RES);
+
+  const editorCanvas = document.getElementById('editorCanvas');
+  const ectx = editorCanvas.getContext('2d');
+  editorCanvas.width = Math.round(CELL_W * EDITOR_RES);
+  editorCanvas.height = Math.round(CELL_H * EDITOR_RES);
+
+  const editorTitle = document.getElementById('editorTitle');
+  const openEditorBtn = document.getElementById('openEditorBtn');
+  const backBtn = document.getElementById('backBtn');
+  const undoTurnBtn = document.getElementById('undoTurnBtn');
+  const redoTurnBtn = document.getElementById('redoTurnBtn');
+  const moveModeBtn = document.getElementById('moveModeBtn');
+  const routeModeBtn = document.getElementById('routeModeBtn');
+  const lineStyleBtn = document.getElementById('lineStyleBtn');
+  const curveStyleBtn = document.getElementById('curveStyleBtn');
+  const styleToolbar = document.getElementById('styleToolbar');
+  const endArrowBtn = document.getElementById('endArrowBtn');
+  const endBarBtn = document.getElementById('endBarBtn');
+  const endDotBtn = document.getElementById('endDotBtn');
+  const lineSolidBtn = document.getElementById('lineSolidBtn');
+  const lineDashedBtn = document.getElementById('lineDashedBtn');
+  const lineZigzagBtn = document.getElementById('lineZigzagBtn');
+  const endCompactBtn = document.getElementById('endCompactBtn');
+  const endCompactMenu = document.getElementById('endCompactMenu');
+  const endCompactIcon = document.getElementById('endCompactIcon');
+  const endCompactLabel = document.getElementById('endCompactLabel');
+  const lineCompactBtn = document.getElementById('lineCompactBtn');
+  const lineCompactMenu = document.getElementById('lineCompactMenu');
+  const lineCompactIcon = document.getElementById('lineCompactIcon');
+  const lineCompactLabel = document.getElementById('lineCompactLabel');
+  const styleEcho = document.getElementById('styleEcho');
+  const styleEchoEnd = document.getElementById('styleEchoEnd');
+  const styleEchoLine = document.getElementById('styleEchoLine');
+  const styleEchoText = document.getElementById('styleEchoText');
+  const styleEchoTextShort = document.getElementById('styleEchoTextShort');
+  const moreBtn = document.getElementById('moreBtn');
+  const moreMenu = document.getElementById('moreMenu');
+  const editorClearBtn = document.getElementById('editorClearBtn');
+  const editorClearAllBtn = document.getElementById('editorClearAllBtn');
+  const editorExportBtn = document.getElementById('editorExportBtn');
+  const overviewMoreBtn = document.getElementById('overviewMoreBtn');
+  const overviewMoreMenu = document.getElementById('overviewMoreMenu');
+  const layoutToggleBtn = document.getElementById('layoutToggleBtn');
+  const layoutMenu = document.getElementById('layoutMenu');
+  const layoutToggleLabel = document.getElementById('layoutToggleLabel');
+  const selectionEcho = document.getElementById('selectionEcho');
+  const selectionEchoText = document.getElementById('selectionEchoText');
+  const selectionEchoTextShort = document.getElementById('selectionEchoTextShort');
+  const clearCellBtn = document.getElementById('clearCellBtn');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const pageSub = document.getElementById('pageSub');
+  const layoutToast = document.getElementById('layoutToast');
+  const exportBtn = document.getElementById('exportBtn');
+  const saveLocalBtn = document.getElementById('saveLocalBtn');
+  const loadLocalBtn = document.getElementById('loadLocalBtn');
+  const prevPageBtn = document.getElementById('prevPageBtn');
+  const nextPageBtn = document.getElementById('nextPageBtn');
+  const addPageBtn = document.getElementById('addPageBtn');
+  const delPageBtn = document.getElementById('delPageBtn');
+  const pageIndicator = document.getElementById('pageIndicator');
+  const exportModal = document.getElementById('exportModal');
+  const exportPageList = document.getElementById('exportPageList');
+  const exportHint = document.getElementById('exportHint');
+  const exportCancelBtn = document.getElementById('exportCancelBtn');
+  const exportPdfConfirmBtn = document.getElementById('exportPdfConfirmBtn');
+  const exportPngConfirmBtn = document.getElementById('exportPngConfirmBtn');
+  const exportDataBtn = document.getElementById('exportDataBtn');
+  const importDataBtn = document.getElementById('importDataBtn');
+  const importDataInput = document.getElementById('importDataInput');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const saveCloudBtn = document.getElementById('saveCloudBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const cloudStatus = document.getElementById('cloudStatus');
+  const authOverlay = document.getElementById('authOverlay');
+  const authForm = document.getElementById('authForm');
+  const authPassword = document.getElementById('authPassword');
+  const authError = document.getElementById('authError');
+  const authSubmitBtn = document.getElementById('authSubmitBtn');
+  const conflictModal = document.getElementById('conflictModal');
+  const conflictHint = document.getElementById('conflictHint');
+  const conflictCancelBtn = document.getElementById('conflictCancelBtn');
+  const conflictPullBtn = document.getElementById('conflictPullBtn');
+  const conflictForceBtn = document.getElementById('conflictForceBtn');
+  const conflictBackupBtn = document.getElementById('conflictBackupBtn');
+
+  /* ================= 状态 ================= */
+  const state = {
+    routes: Object.create(null), // "r,c" -> [{ player, nodes:[{x,y,seq}] }]
+    positions: Object.create(null), // "r,c" -> { C:{x,y}, X:..., ... }
+    selected: null,              // 总览页选中格
+    editing: null,               // 单格页正在编辑的格子
+    drawing: null,               // 正在画：{r,c,player,nodes,preview,routeRef?}
+    dragNode: null,              // 正在拖：{route,nodeIndex}
+    nodePress: null,             // 转折点按下：{route,nodeIndex,start}
+    dragPlayer: null,            // 正在拖动球员：{key,offsetX,offsetY}
+    selectedRoute: null          // 点击图标/线路后显示转折点的线路
+  };
+
+  /* ================= 多页战术板 ================= */
+  // 每页独立保存线路、球员位置与排版；第 1 页直接复用 state 的数据对象
+  let pages = [{ id: newPageId(), routes: state.routes, positions: state.positions, layoutKey }];
+  let activePage = 0;
+  let exportModalOpen = false;
+  let exportReturnFocus = null;
+
+  let isPrinting = false;
+  let editorPointer = null;
+  let nodeSeq = 0;
+  const redoStack = [];
+  let editMode = 'route';        // 'route' | 'move'
+  let routeStyle = 'line';       // 'line' | 'curve'
+  let drawEndStyle = 'arrow';    // 'arrow' | 'bar' | 'dot'（新建默认）
+  let drawLineStyle = 'solid';   // 'solid' | 'dashed' | 'zigzag'（新建默认）
+  let strokePoints = null;       // 采集中：原始笔迹点 [{x,y}]
+  let strokePointerId = null;
+  let strokePlayer = null;       // 采集时按下的球员
+  let strokeEndStyle = 'arrow';
+  let strokeLineStyle = 'solid';
+  let toastTimer = null;
+  let lastTap = { time: 0, x: 0, y: 0, cellKey: '' };
+
+  /* ================= 工具函数 ================= */
+  const keyOf = (r, c) => r + ',' + c;
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function activeLayout() {
+    return LAYOUTS[layoutKey];
+  }
+
+  // 当前排版下，网格等比缩放并居中，四周至少 3mm，避免图标被拉成椭圆
+  function overviewFit() {
+    const L = activeLayout();
+    const gw = L.cols * CELL_W;
+    const gh = L.rows * CELL_H;
+    const availW = L.w - PAGE_MARGIN * 2;
+    const availH = L.h - PAGE_MARGIN * 2;
+    const s = Math.min(availW / gw, availH / gh);
+    return {
+      w: L.w, h: L.h,
+      cols: L.cols, rows: L.rows,
+      gw, gh, s,
+      ox: (L.w - gw * s) / 2,
+      oy: (L.h - gh * s) / 2
+    };
+  }
+
+  function showToast(message) {
+    if (!layoutToast) return;
+    layoutToast.textContent = message;
+    layoutToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => layoutToast.classList.remove('show'), 3000);
+  }
+
+  function updateOverviewCanvasSize() {
+    const L = activeLayout();
+    overviewCanvas.width = Math.round(L.w * OVERVIEW_RES);
+    overviewCanvas.height = Math.round(L.h * OVERVIEW_RES);
+  }
+
+  function cellOfPagePoint(x, y) {
+    const f = overviewFit();
+    const gx = (x - f.ox) / f.s;
+    const gy = (y - f.oy) / f.s;
+    if (gx < 0 || gy < 0 || gx >= f.gw || gy >= f.gh) return null;
+    return {
+      r: Math.min(f.rows - 1, Math.floor(gy / CELL_H)),
+      c: Math.min(f.cols - 1, Math.floor(gx / CELL_W))
+    };
+  }
+
+  function toOverviewMM(ev) {
+    const rect = overviewCanvas.getBoundingClientRect();
+    const L = activeLayout();
+    return {
+      x: (ev.clientX - rect.left) * (L.w / rect.width),
+      y: (ev.clientY - rect.top) * (L.h / rect.height)
+    };
+  }
+
+  function toEditorMM(ev) {
+    const rect = editorCanvas.getBoundingClientRect();
+    return {
+      x: (ev.clientX - rect.left) * (CELL_W / rect.width),
+      y: (ev.clientY - rect.top) * (CELL_H / rect.height)
+    };
+  }
+
+  function clampLocal(p, pad = 0.6) {
+    return {
+      x: clamp(p.x, pad, CELL_W - pad),
+      y: clamp(p.y, pad, CELL_H - pad)
+    };
+  }
+
+  function iconRadius(key) {
+    return key === 'Q' ? Q_R : ICON_R;
+  }
+
+  function positionsFor(cell) {
+    if (!cell) return null;
+    const k = keyOf(cell.r, cell.c);
+    let pos = state.positions[k];
+    if (!pos) {
+      pos = {};
+      for (const key of ICON_KEYS) {
+        pos[key] = { x: DEFAULT_POSITIONS[key].x, y: DEFAULT_POSITIONS[key].y };
+      }
+      state.positions[k] = pos;
+    }
+    return pos;
+  }
+
+  // 移动球员图标；该球员线路的起点跟随图标
+  function updatePlayerPosition(cell, key, x, y) {
+    const pos = positionsFor(cell);
+    if (!pos) return;
+    pos[key] = { x, y };
+    const list = state.routes[keyOf(cell.r, cell.c)];
+    if (!list) return;
+    for (const route of list) {
+      if (route.player === key && route.nodes.length > 0) {
+        route.nodes[0].x = x;
+        route.nodes[0].y = y;
+      }
+    }
+  }
+
+  /* ================= 转折点撤销 / 回滚（按创建顺序） ================= */
+  function makeNode(x, y) {
+    return { x, y, seq: ++nodeSeq };
+  }
+
+  function clearRedo() {
+    redoStack.length = 0;
+  }
+
+  function activeCellRoutes() {
+    if (!state.editing) return [];
+    return state.routes[keyOf(state.editing.r, state.editing.c)] || [];
+  }
+
+  function collectUndoCandidates() {
+    const out = [];
+    if (!state.editing) return out;
+
+    if (state.selectedRoute) {
+      out.push({ kind: 'route', route: state.selectedRoute, nodes: state.selectedRoute.nodes });
+      return out;
+    }
+
+    // 未选中线路：当前线路 + 所有已存线路，按转折点创建序号统一处理
+    if (state.drawing && !state.drawing.routeRef) {
+      out.push({ kind: 'drawing', drawing: state.drawing, nodes: state.drawing.nodes });
+    }
+    for (const route of activeCellRoutes()) {
+      out.push({ kind: 'route', route, nodes: route.nodes });
+    }
+    return out;
+  }
+
+  function findLatestCandidate() {
+    let best = null;
+    for (const c of collectUndoCandidates()) {
+      // 曲线整条撤销，不参与逐点撤销
+      if (c.route && (c.route.type || 'line') === 'curve') continue;
+      const nodes = c.nodes;
+      for (let i = 1; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (!best || n.seq > best.node.seq) {
+          best = { kind: c.kind, route: c.route, drawing: c.drawing, nodes, index: i, node: n };
+        }
+      }
+    }
+    return best;
+  }
+
+  function latestCurveRoute() {
+    let best = null;
+    let bestSeq = -1;
+    for (const route of activeCellRoutes()) {
+      if ((route.type || 'line') !== 'curve') continue;
+      const last = route.nodes[route.nodes.length - 1];
+      const seq = last ? last.seq : 0;
+      if (seq > bestSeq) {
+        bestSeq = seq;
+        best = route;
+      }
+    }
+    return best;
+  }
+
+  function selectedCurveRoute() {
+    const route = state.selectedRoute;
+    if (!route || (route.type || 'line') !== 'curve') return null;
+    return activeCellRoutes().indexOf(route) === -1 ? null : route;
+  }
+
+  function hasUndoableCurve() {
+    if (!state.editing || state.drawing) return false;
+    if (state.selectedRoute) return !!selectedCurveRoute();
+    return !!latestCurveRoute();
+  }
+
+  function undoCurveRoute(route) {
+    if (!state.editing || !route || (route.type || 'line') !== 'curve') return false;
+    const k = keyOf(state.editing.r, state.editing.c);
+    const list = state.routes[k];
+    if (!list) return false;
+    const i = list.indexOf(route);
+    if (i === -1) return false;
+    list.splice(i, 1);
+    if (list.length === 0) delete state.routes[k];
+    redoStack.push({ kind: 'curve', route });
+    if (state.selectedRoute === route) state.selectedRoute = null;
+    return true;
+  }
+
+  function redoMatches(rec) {
+    if (!state.editing) return false;
+    if (rec.kind === 'drawing') {
+      return !state.selectedRoute && !!state.drawing && rec.drawing === state.drawing;
+    }
+    if (state.selectedRoute) return rec.route === state.selectedRoute;
+    return true;
+  }
+
+  // 退到只剩起点时，线路实际上已不存在；移除它，允许该球员重新起画
+  function removeRouteIfEmpty(route) {
+    if (!route || route.nodes.length > 1 || !state.editing) return;
+    if (state.drawing && state.drawing.routeRef === route) return;
+    const k = keyOf(state.editing.r, state.editing.c);
+    const list = state.routes[k];
+    if (list) {
+      const i = list.indexOf(route);
+      if (i !== -1) list.splice(i, 1);
+      if (list.length === 0) delete state.routes[k];
+    }
+    if (state.selectedRoute === route) state.selectedRoute = null;
+  }
+
+  function findRedoIndex() {
+    for (let i = redoStack.length - 1; i >= 0; i--) {
+      if (redoMatches(redoStack[i])) return i;
+    }
+    return -1;
+  }
+
+  function undoTurn() {
+    if (!state.editing) return;
+    const best = findLatestCandidate();
+
+    if (best) {
+      best.nodes.splice(best.index, 1);
+      redoStack.push({ kind: best.kind, route: best.route, drawing: best.drawing, node: best.node });
+
+      if (best.kind === 'route') {
+        removeRouteIfEmpty(best.route);
+      }
+
+      if (state.drawing && best.nodes === state.drawing.nodes && state.drawing.nodes.length > 0) {
+        const last = state.drawing.nodes[state.drawing.nodes.length - 1];
+        state.drawing.preview = { x: last.x, y: last.y };
+      }
+      updateTurnButtons();
+      drawAll();
+      return;
+    }
+
+    // 没有可逐点撤销的直线转折点：整条撤销曲线
+    let target = null;
+    if (state.selectedRoute) {
+      target = selectedCurveRoute();
+      if (!target) return;
+    } else {
+      if (state.drawing) return;
+      target = latestCurveRoute();
+    }
+    if (!target) return;
+    if (undoCurveRoute(target)) {
+      updateTurnButtons();
+      drawAll();
+    }
+  }
+
+  function redoLastTurn() {
+    if (!state.editing) return;
+    const idx = findRedoIndex();
+    if (idx < 0) return;
+
+    const rec = redoStack.splice(idx, 1)[0];
+    if (rec.kind === 'drawing') {
+      if (state.drawing && rec.drawing === state.drawing) {
+        rec.drawing.nodes.push(rec.node);
+      }
+    } else if (rec.kind === 'curve') {
+      const k = keyOf(state.editing.r, state.editing.c);
+      const list = state.routes[k] || (state.routes[k] = []);
+      if (list.indexOf(rec.route) === -1) list.push(rec.route);
+    } else {
+      const k = keyOf(state.editing.r, state.editing.c);
+      const list = state.routes[k] || (state.routes[k] = []);
+      if (list.indexOf(rec.route) === -1) list.push(rec.route);
+      rec.route.nodes.push(rec.node);
+    }
+    updateTurnButtons();
+    drawAll();
+  }
+
+  function updateTurnButtons() {
+    const canUndo = !!state.editing && (!!findLatestCandidate() || hasUndoableCurve());
+    const canRedo = !!state.editing && findRedoIndex() >= 0;
+    undoTurnBtn.disabled = !canUndo;
+    redoTurnBtn.disabled = !canRedo;
+    syncStylePanel();
+  }
+
+  function updateModeButtons() {
+    const isMove = editMode === 'move';
+    moveModeBtn.classList.toggle('active', isMove);
+    routeModeBtn.classList.toggle('active', !isMove);
+    moveModeBtn.setAttribute('aria-pressed', String(isMove));
+    routeModeBtn.setAttribute('aria-pressed', String(!isMove));
+  }
+
+  function cancelStroke() {
+    strokePoints = null;
+    strokePointerId = null;
+    strokePlayer = null;
+  }
+
+  const END_STYLE_LABELS = { arrow: '箭头', bar: '短横线', dot: '圆点' };
+  const LINE_STYLE_LABELS = { solid: '实线', dashed: '虚线', zigzag: '锯齿' };
+
+  function syncStylePanel() {
+    const r = state.selectedRoute;
+    const end = r ? (r.endStyle || 'arrow') : drawEndStyle;
+    const line = r ? (r.lineStyle || 'solid') : drawLineStyle;
+
+    endArrowBtn.classList.toggle('active', end === 'arrow');
+    endBarBtn.classList.toggle('active', end === 'bar');
+    endDotBtn.classList.toggle('active', end === 'dot');
+    lineSolidBtn.classList.toggle('active', line === 'solid');
+    lineDashedBtn.classList.toggle('active', line === 'dashed');
+    lineZigzagBtn.classList.toggle('active', line === 'zigzag');
+
+    endArrowBtn.setAttribute('aria-pressed', String(end === 'arrow'));
+    endBarBtn.setAttribute('aria-pressed', String(end === 'bar'));
+    endDotBtn.setAttribute('aria-pressed', String(end === 'dot'));
+    lineSolidBtn.setAttribute('aria-pressed', String(line === 'solid'));
+    lineDashedBtn.setAttribute('aria-pressed', String(line === 'dashed'));
+    lineZigzagBtn.setAttribute('aria-pressed', String(line === 'zigzag'));
+
+    if (endCompactIcon) endCompactIcon.dataset.value = end;
+    if (lineCompactIcon) lineCompactIcon.dataset.value = line;
+    if (endCompactLabel) endCompactLabel.textContent = END_STYLE_LABELS[end];
+    if (lineCompactLabel) lineCompactLabel.textContent = LINE_STYLE_LABELS[line];
+    if (endCompactBtn) {
+      const label = '末端样式：' + END_STYLE_LABELS[end];
+      endCompactBtn.title = label;
+      endCompactBtn.setAttribute('aria-label', label);
+    }
+    if (lineCompactBtn) {
+      const label = '线型：' + LINE_STYLE_LABELS[line];
+      lineCompactBtn.title = label;
+      lineCompactBtn.setAttribute('aria-label', label);
+    }
+
+    if (styleEchoEnd) styleEchoEnd.dataset.value = end;
+    if (styleEchoLine) styleEchoLine.dataset.value = line;
+
+    const routeIndex = r ? activeCellRoutes().indexOf(r) : -1;
+    const routeNo = routeIndex >= 0 ? routeIndex + 1 : 0;
+    const editing = !!r && routeNo > 0;
+    const fullText = editing ? '编辑中 · 第 ' + routeNo + ' 条' : '新建默认';
+    const shortText = editing ? '第 ' + routeNo + ' 条' : '新建';
+    if (styleEchoText && styleEchoText.textContent !== fullText) styleEchoText.textContent = fullText;
+    if (styleEchoTextShort && styleEchoTextShort.textContent !== shortText) styleEchoTextShort.textContent = shortText;
+    if (styleEcho) {
+      styleEcho.classList.toggle('is-editing', editing);
+      styleEcho.style.borderColor = editing && colors[r.player] ? colors[r.player] : '';
+      styleEcho.title = editing
+        ? '正在编辑第 ' + routeNo + ' 条线路，修改样式会立即生效'
+        : '新建路线使用当前样式';
+      styleEcho.setAttribute('aria-label', fullText);
+    }
+
+    document.querySelectorAll('.compact-option[data-dim]').forEach(btn => {
+      const current = btn.dataset.dim === 'end' ? end : line;
+      const selected = btn.dataset.value === current;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-checked', String(selected));
+    });
+
+    if (editorClearBtn) editorClearBtn.disabled = activeCellRoutes().length === 0;
+    if (editorClearAllBtn) editorClearAllBtn.disabled = Object.keys(state.routes).length === 0;
+  }
+
+  function setDrawEndStyle(v) {
+    if (v !== 'arrow' && v !== 'bar' && v !== 'dot') return;
+    drawEndStyle = v;
+    syncStylePanel();
+    if (state.editing) drawEditor();
+  }
+
+  function setDrawLineStyle(v) {
+    if (v !== 'solid' && v !== 'dashed' && v !== 'zigzag') return;
+    drawLineStyle = v;
+    syncStylePanel();
+    if (state.editing) drawEditor();
+  }
+
+  // 有选中线路时修改该线路；否则设置下次新建默认
+  function onStyleButtonClick(dim, value) {
+    const route = state.selectedRoute;
+    if (route && !state.drawing && !strokePoints) {
+      if (dim === 'end') route.endStyle = value;
+      else route.lineStyle = value;
+      clearRedo();
+      updateTurnButtons();
+      drawAll();
+      return;
+    }
+    if (dim === 'end') setDrawEndStyle(value);
+    else setDrawLineStyle(value);
+  }
+
+  function updateRouteStyleVisibility() {
+    const show = editMode === 'route';
+    if (!styleToolbar) return;
+    styleToolbar.classList.toggle('is-collapsed', !show);
+    styleToolbar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    styleToolbar.querySelectorAll('button').forEach(btn => {
+      btn.tabIndex = show ? 0 : -1;
+    });
+    if (!show) closeAllMenus();
+  }
+
+  function setRouteStyle(next) {
+    if (next !== 'line' && next !== 'curve') return;
+    if (routeStyle === next) return;
+    // 切换前丢弃未完成手绘笔迹，并收尾未完成的直线绘制
+    if (strokePoints) cancelStroke();
+    if (state.drawing) finishDrawing(true);
+    state.dragNode = null;
+    state.nodePress = null;
+    routeStyle = next;
+    lineStyleBtn.classList.toggle('active', next === 'line');
+    curveStyleBtn.classList.toggle('active', next === 'curve');
+    lineStyleBtn.setAttribute('aria-pressed', String(next === 'line'));
+    curveStyleBtn.setAttribute('aria-pressed', String(next === 'curve'));
+    editorCanvas.style.cursor = 'default';
+    updateTurnButtons();
+    drawAll();
+  }
+
+  function setEditMode(next) {
+    if (next !== 'move' && next !== 'route') return;
+    if (editMode === next) return;
+
+    resetClearConfirms();
+    closeAllMenus();
+    if (state.drawing) finishDrawing(true);
+    if (strokePoints) cancelStroke();
+    state.dragNode = null;
+    state.nodePress = null;
+    state.dragPlayer = null;
+    if (next === 'move') state.selectedRoute = null;
+
+    editMode = next;
+    editorCanvas.style.cursor = 'default';
+    updateModeButtons();
+    updateRouteStyleVisibility();
+    updateTurnButtons();
+    drawAll();
+    if (next === 'move') moveModeBtn.focus({ preventScroll: true });
+    else routeModeBtn.focus({ preventScroll: true });
+  }
+
+  function continueRouteFromHandle(route) {
+    if (!state.editing || !route) return;
+    if (activeCellRoutes().indexOf(route) === -1) return;
+    if (route.nodes.length === 0) return;
+
+    const last = route.nodes[route.nodes.length - 1];
+    state.selectedRoute = route;   // 继续绘制时保留选中，撤销只作用于该线路
+    state.drawing = {
+      r: state.editing.r,
+      c: state.editing.c,
+      player: route.player,
+      endStyle: route.endStyle || 'arrow',
+      lineStyle: route.lineStyle || 'solid',
+      nodes: route.nodes,
+      preview: { x: last.x, y: last.y },
+      routeRef: route
+    };
+    clearRedo();
+    updateTurnButtons();
+    drawEditor();
+  }
+
+  /* ================= 命中检测 ================= */
+  function hitPlayerLocal(p, positions) {
+    let best = null;
+    let bestD = Infinity;
+    for (const k of ICON_KEYS) {
+      const q = positions[k];
+      const d = Math.hypot(p.x - q.x, p.y - q.y);
+      const reach = iconRadius(k) + 1.0;
+      if (d <= reach && d < bestD) {
+        best = k;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  function hitNodeInCell(cell, p) {
+    const list = state.routes[keyOf(cell.r, cell.c)];
+    if (!list) return null;
+    let best = null;
+    let bestD = Infinity;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const route = list[i];
+      for (let j = 1; j < route.nodes.length; j++) {
+        const d = Math.hypot(p.x - route.nodes[j].x, p.y - route.nodes[j].y);
+        if (d <= NODE_HIT_R && d < bestD) {
+          bestD = d;
+          best = { route, nodeIndex: j };
+        }
+      }
+    }
+    return best;
+  }
+
+  function routeForIcon(cell, icon) {
+    const list = state.routes[keyOf(cell.r, cell.c)];
+    if (!list) return null;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].player === icon) return list[i];
+    }
+    return null;
+  }
+
+  function distToSegment(p, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy;
+    let t = l2 === 0 ? 0 : ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  }
+
+  /* ================= 手绘曲线工具 ================= */
+  function catmullRomToBezier(p0, p1, p2, p3) {
+    return {
+      cp1: { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 },
+      cp2: { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 }
+    };
+  }
+
+  function sampleBezier(p0, cp1, cp2, p1, steps) {
+    const out = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      out.push({
+        x: mt * mt * mt * p0.x + 3 * mt * mt * t * cp1.x + 3 * mt * t * t * cp2.x + t * t * t * p1.x,
+        y: mt * mt * mt * p0.y + 3 * mt * mt * t * cp1.y + 3 * mt * t * t * cp2.y + t * t * t * p1.y
+      });
+    }
+    return out;
+  }
+
+  function cubicPoint(p0, c1, c2, p1, t) {
+    const mt = 1 - t;
+    return {
+      x: mt * mt * mt * p0.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * p1.x,
+      y: mt * mt * mt * p0.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * p1.y
+    };
+  }
+
+  // 从末端按弧长截去 trim，返回截短后的末段贝塞尔；段长不足 1.5 倍 trim 时不截
+  function trimCurveEnd(p0, c1, c2, p1, trim) {
+    const STEPS = 24;
+    const lens = [0];
+    let prev = p0;
+    let total = 0;
+    for (let i = 1; i <= STEPS; i++) {
+      const p = cubicPoint(p0, c1, c2, p1, i / STEPS);
+      total += dist(prev, p);
+      lens.push(total);
+      prev = p;
+    }
+    if (total <= trim * 1.5) return null;
+
+    const target = total - trim;
+    let tCut = 0;
+    for (let i = 1; i <= STEPS; i++) {
+      if (lens[i] >= target) {
+        const span = lens[i] - lens[i - 1];
+        const k = span > 1e-9 ? (target - lens[i - 1]) / span : 0;
+        tCut = (i - 1 + k) / STEPS;
+        break;
+      }
+    }
+    if (tCut <= 0) return null;
+
+    const mt = 1 - tCut;
+    const p01 = { x: mt * p0.x + tCut * c1.x, y: mt * p0.y + tCut * c1.y };
+    const p12 = { x: mt * c1.x + tCut * c2.x, y: mt * c1.y + tCut * c2.y };
+    const p23 = { x: mt * c2.x + tCut * p1.x, y: mt * c2.y + tCut * p1.y };
+    const p012 = { x: mt * p01.x + tCut * p12.x, y: mt * p01.y + tCut * p12.y };
+    const p123 = { x: mt * p12.x + tCut * p23.x, y: mt * p12.y + tCut * p23.y };
+    return {
+      cp1: p01,
+      cp2: p012,
+      end: { x: mt * p012.x + tCut * p123.x, y: mt * p012.y + tCut * p123.y }
+    };
+  }
+
+  function curveToPolyline(nodes) {
+    const out = [];
+    if (!nodes || nodes.length < 2) return out;
+    out.push(nodes[0]);
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const p0 = nodes[i - 1] || nodes[i];
+      const p1 = nodes[i];
+      const p2 = nodes[i + 1];
+      const p3 = nodes[i + 2] || p2;
+      const { cp1, cp2 } = catmullRomToBezier(p0, p1, p2, p3);
+      const seg = sampleBezier(p1, cp1, cp2, p2, BEZIER_STEPS);
+      for (let j = 1; j < seg.length; j++) out.push(seg[j]);
+    }
+    return out;
+  }
+
+  // Ramer–Douglas–Peucker 抽稀
+  function rdp(points, epsilon) {
+    if (points.length < 3) return points.slice();
+    const a = points[0];
+    const b = points[points.length - 1];
+    let maxD = 0;
+    let idx = 0;
+    for (let i = 1; i < points.length - 1; i++) {
+      const d = distToSegment(points[i], a, b);
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > epsilon) {
+      const left = rdp(points.slice(0, idx + 1), epsilon);
+      const right = rdp(points.slice(idx), epsilon);
+      return left.slice(0, -1).concat(right);
+    }
+    return [a, b];
+  }
+
+  function hitRouteLine(cell, p) {
+    const list = state.routes[keyOf(cell.r, cell.c)];
+    if (!list) return null;
+    const reach = 1.2;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const route = list[i];
+      const nodes = (route.type || 'line') === 'curve'
+        ? curveToPolyline(route.nodes)
+        : route.nodes;
+      for (let j = 1; j < nodes.length; j++) {
+        if (distToSegment(p, nodes[j - 1], nodes[j]) <= reach) return route;
+      }
+    }
+    return null;
+  }
+
+  /* ================= 绘制基础 ================= */
+  function drawCellBaseline(g, ox, oy) {
+    g.save();
+    g.strokeStyle = BASE_COLOR;
+    g.lineWidth = BASE_LINE_W;
+    g.lineCap = 'butt';
+    const y = oy + BASE_Y;
+    // 两端缩进，起球线与格线不相交覆盖
+    g.beginPath();
+    g.moveTo(ox + BASELINE_INSET, y);
+    g.lineTo(ox + CELL_W - BASELINE_INSET, y);
+    g.stroke();
+    g.restore();
+  }
+
+  function drawIconsAt(g, toXY, positions) {
+    for (const k of ICON_KEYS) {
+      const p = toXY(positions[k]);
+      const r = iconRadius(k);
+
+      g.beginPath();
+      g.arc(p.x, p.y, r, 0, Math.PI * 2);
+      g.fillStyle = colors[k];
+      g.fill();
+
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'bold ' + ICON_FONT + 'px Arial, Helvetica, sans-serif';
+      g.fillText(k, p.x, p.y + 0.05);
+    }
+  }
+
+  // 短横线（掩护，常搭配虚线）：垂直于末段方向，画在路线终点
+  function drawBar(g, from, to, color) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.5) return;
+    const nx = -dy / len;
+    const ny = dx / len;
+    g.save();
+    g.strokeStyle = color;
+    g.lineWidth = ROUTE_W;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(to.x - nx * BAR_HALF, to.y - ny * BAR_HALF);
+    g.lineTo(to.x + nx * BAR_HALF, to.y + ny * BAR_HALF);
+    g.stroke();
+    g.restore();
+  }
+
+  function drawDot(g, at, color) {
+    g.save();
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(at.x, at.y, DOT_R, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  // 线型 zigzag：沿整条路径按弧长每 step 生成一个交替偏移齿，
+  // 节点数据不变；尖角处补回原顶点，避免把折角切掉。
+  function zigzagPolyline(points, amp, step) {
+    if (!points || points.length < 2) return points ? points.slice() : [];
+    const dirOf = (a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      return len > 1e-9
+        ? { len, ux: dx / len, uy: dy / len, nx: -dy / len, ny: dx / len }
+        : null;
+    };
+
+    let firstDir = null;
+    for (let i = 1; i < points.length; i++) {
+      firstDir = dirOf(points[0], points[i]);
+      if (firstDir) break;
+    }
+    if (!firstDir) return points.slice();
+
+    const out = [];
+    out.push({
+      x: points[0].x + firstDir.nx * amp,
+      y: points[0].y + firstDir.ny * amp
+    });
+
+    let tooth = 1;
+    let nextDist = step;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1];
+      const d = dirOf(a, b);
+      if (!d) continue;
+      while (nextDist <= d.len + 1e-9) {
+        const off = (tooth % 2 === 0) ? amp : -amp;
+        out.push({
+          x: a.x + d.ux * nextDist + d.nx * off,
+          y: a.y + d.uy * nextDist + d.ny * off
+        });
+        tooth++;
+        nextDist += step;
+      }
+      nextDist -= d.len;
+
+      const nextD = i + 2 < points.length ? dirOf(b, points[i + 2]) : null;
+      if (nextD) {
+        const dot = d.ux * nextD.ux + d.uy * nextD.uy;
+        if (dot < 0.866) out.push({ x: b.x, y: b.y });  // 保留尖角
+      }
+    }
+
+    const last = points[points.length - 1];
+    const tail = out[out.length - 1];
+    if (!tail || Math.hypot(tail.x - last.x, tail.y - last.y) > 1e-9) {
+      out.push({ x: last.x, y: last.y });
+    }
+    return out;
+  }
+
+  function drawArrow(g, from, to, color) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    if (Math.hypot(dx, dy) < 0.8) return;
+    const angle = Math.atan2(dy, dx);
+
+    g.save();
+    g.translate(to.x, to.y);
+    g.rotate(angle);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(-ARROW_LEN, -ARROW_HALF);
+    g.lineTo(-ARROW_LEN, ARROW_HALF);
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+    g.restore();
+  }
+
+  function drawEndMarker(g, from, to, color, endStyle) {
+    if (endStyle === 'bar') drawBar(g, from, to, color);
+    else if (endStyle === 'dot') drawDot(g, to, color);
+    else drawArrow(g, from, to, color);
+  }
+
+  // 折线（直线、曲线采样、zigzag 渲染）按末端样式与线型绘制
+  function drawStyledPolyline(g, basePts, color, lineStyle, endStyle) {
+    if (!basePts || basePts.length < 2) return;
+    const renderPts = lineStyle === 'zigzag'
+      ? zigzagPolyline(basePts, ZIG_AMP, ZIG_STEP)
+      : basePts;
+    const a = renderPts[renderPts.length - 2];
+    const b = renderPts[renderPts.length - 1];
+
+    // 仅箭头需要缩线，短横线与圆点直接压在线端
+    let linePts = renderPts;
+    if (endStyle === 'arrow') {
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len > ARROW_LEN * 1.5) {
+        const ux = (b.x - a.x) / len;
+        const uy = (b.y - a.y) / len;
+        linePts = renderPts.slice();
+        linePts[linePts.length - 1] = {
+          x: b.x - ux * ARROW_LEN,
+          y: b.y - uy * ARROW_LEN
+        };
+      }
+    }
+
+    g.save();
+    g.strokeStyle = color;
+    g.lineWidth = ROUTE_W;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.setLineDash(lineStyle === 'dashed' ? [DASH_ON, DASH_OFF] : []);
+    g.beginPath();
+    g.moveTo(linePts[0].x, linePts[0].y);
+    for (let i = 1; i < linePts.length; i++) g.lineTo(linePts[i].x, linePts[i].y);
+    g.stroke();
+    g.setLineDash([]);
+    g.restore();
+
+    drawEndMarker(g, a, b, color, endStyle);
+  }
+
+  // 平滑曲线：实线/虚线直接用贝塞尔；zigzag 线型由调用方采样后走折线
+  function drawStyledCurve(g, nodes, color, toXY, lineStyle, endStyle) {
+    if (!nodes || nodes.length < 2) return;
+    const pts = nodes.map(toXY);
+
+    g.save();
+    g.strokeStyle = color;
+    g.lineWidth = ROUTE_W;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.setLineDash(lineStyle === 'dashed' ? [DASH_ON, DASH_OFF] : []);
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || p2;
+      let { cp1, cp2 } = catmullRomToBezier(p0, p1, p2, p3);
+      let end = p2;
+      // 仅箭头需要截短末段；短横线与圆点保持原线端
+      if (endStyle === 'arrow' && i === pts.length - 2) {
+        const trimmed = trimCurveEnd(p1, cp1, cp2, p2, ARROW_LEN);
+        if (trimmed) {
+          cp1 = trimmed.cp1;
+          cp2 = trimmed.cp2;
+          end = trimmed.end;
+        }
+      }
+      g.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+    }
+    g.stroke();
+    g.setLineDash([]);
+    g.restore();
+
+    drawEndMarker(g, pts[pts.length - 2], pts[pts.length - 1], color, endStyle);
+  }
+
+  function drawRouteByType(g, route, toXY) {
+    const type = route.type || 'line';
+    const lineStyle = route.lineStyle || 'solid';
+    const endStyle = route.endStyle || 'arrow';
+    const color = colors[route.player];
+
+    if (type === 'curve') {
+      if (lineStyle === 'zigzag') {
+        const base = curveToPolyline(route.nodes).map(toXY);
+        drawStyledPolyline(g, base, color, 'zigzag', endStyle);
+      } else {
+        drawStyledCurve(g, route.nodes, color, toXY, lineStyle, endStyle);
+      }
+    } else {
+      drawStyledPolyline(g, route.nodes.map(toXY), color, lineStyle, endStyle);
+    }
+  }
+
+  function drawSelection(g, cell) {
+    const ox = cell.c * CELL_W;
+    const oy = cell.r * CELL_H;
+    g.save();
+    g.fillStyle = 'rgba(46, 99, 196, 0.05)';
+    g.fillRect(ox, oy, CELL_W, CELL_H);
+    g.strokeStyle = '#3b6fd8';
+    g.lineWidth = 0.45;
+    g.strokeRect(ox + 0.35, oy + 0.35, CELL_W - 0.7, CELL_H - 0.7);
+    g.restore();
+  }
+
+  /* ================= 总览绘制 ================= */
+  function drawOverview() {
+    const g = octx;
+    const f = overviewFit();
+    g.setTransform(OVERVIEW_RES, 0, 0, OVERVIEW_RES, 0, 0);
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, f.w, f.h);
+
+    g.save();
+    g.translate(f.ox, f.oy);
+    g.scale(f.s, f.s);
+
+    // 1) 每格自己的细浅灰起球线
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        drawCellBaseline(g, c * CELL_W, r * CELL_H);
+      }
+    }
+
+    // 2) 格线画在起球线之上，相交处由格线覆盖，起球线不会盖在格线上
+    g.strokeStyle = BORDER_COLOR;
+    g.lineWidth = BORDER_LINE_W;
+    g.strokeRect(
+      BORDER_LINE_W / 2,
+      BORDER_LINE_W / 2,
+      f.gw - BORDER_LINE_W,
+      f.gh - BORDER_LINE_W
+    );
+    for (let c = 1; c < f.cols; c++) {
+      const x = c * CELL_W;
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, f.gh);
+      g.stroke();
+    }
+    for (let r = 1; r < f.rows; r++) {
+      const y = r * CELL_H;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(f.gw, y);
+      g.stroke();
+    }
+
+    // 3) 当前排版可见格子的已保存路线
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        const list = state.routes[keyOf(r, c)];
+        if (!list) continue;
+        const toXY = local => ({ x: c * CELL_W + local.x, y: r * CELL_H + local.y });
+        for (const route of list) {
+          drawRouteByType(g, route, toXY);
+        }
+      }
+    }
+
+    // 4) 图标
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        const toXY = local => ({ x: c * CELL_W + local.x, y: r * CELL_H + local.y });
+        drawIconsAt(g, toXY, positionsFor({ r, c }));
+      }
+    }
+
+    // 选中框只在屏幕显示，且仅当选中格在当前排版内
+    if (!isPrinting && state.selected &&
+        state.selected.r < f.rows && state.selected.c < f.cols) {
+      drawSelection(g, state.selected);
+    }
+    g.restore();
+  }
+
+  /* ================= 单格页绘制 ================= */
+  function drawEditor() {
+    if (!state.editing) return;
+    const g = ectx;
+    const cell = state.editing;
+
+    g.setTransform(EDITOR_RES, 0, 0, EDITOR_RES, 0, 0);
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, CELL_W, CELL_H);
+
+    drawCellBaseline(g, 0, 0);
+
+    // 边框画在起球线之上，相交处由边框覆盖
+    g.strokeStyle = BORDER_COLOR;
+    g.lineWidth = BORDER_LINE_W;
+    g.strokeRect(BORDER_LINE_W / 2, BORDER_LINE_W / 2, CELL_W - BORDER_LINE_W, CELL_H - BORDER_LINE_W);
+
+    const list = state.routes[keyOf(cell.r, cell.c)];
+    if (list) {
+      for (const route of list) {
+        // 续画中的线路由活动路线统一绘制，避免重复
+        if (state.drawing && state.drawing.routeRef === route) continue;
+        drawRouteByType(g, route, local => local);
+      }
+    }
+
+    // 正在画的路线：先画线，再画图标，保证图标始终在线的上层
+    if (state.drawing) {
+      const d = state.drawing;
+      const nodes = d.nodes.slice();
+      if (dist(d.preview, nodes[nodes.length - 1]) > 0.05) {
+        nodes.push({ x: d.preview.x, y: d.preview.y });
+      }
+      const endStyle = d.routeRef ? (d.routeRef.endStyle || 'arrow') : (d.endStyle || 'arrow');
+      const lineStyle = d.routeRef ? (d.routeRef.lineStyle || 'solid') : (d.lineStyle || 'solid');
+      drawRouteByType(g, {
+        player: d.player,
+        type: 'line',
+        endStyle,
+        lineStyle,
+        nodes
+      }, local => local);
+    }
+
+    // 手绘实时预览：直接连原始笔迹点，正式生成时再做平滑
+    if (strokePoints && strokePoints.length >= 2) {
+      const color = colors[strokePlayer] || colors.X;
+      g.save();
+      g.strokeStyle = color;
+      g.lineWidth = ROUTE_W;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(strokePoints[0].x, strokePoints[0].y);
+      for (let i = 1; i < strokePoints.length; i++) {
+        g.lineTo(strokePoints[i].x, strokePoints[i].y);
+      }
+      g.stroke();
+      g.restore();
+    }
+
+    drawIconsAt(g, local => local, positionsFor(cell));
+
+    // 转折点空心圆只出现在绘制中 / 选中线路时
+    drawEditorHandles();
+  }
+
+  function drawEditorHandles() {
+    const g = ectx;
+    const handle = (p, color) => {
+      g.beginPath();
+      g.arc(p.x, p.y, HANDLE_R, 0, Math.PI * 2);
+      g.strokeStyle = color;
+      g.lineWidth = HANDLE_LINE_W;
+      g.stroke();
+    };
+
+    if (state.drawing) {
+      const d = state.drawing;
+      const color = colors[d.player];
+      // 端点与预览点重合时不在箭头上盖空心圆
+      const endAtLast = dist(d.preview, d.nodes[d.nodes.length - 1]) <= 0.05;
+      const maxJ = d.nodes.length - (endAtLast ? 1 : 0);
+      for (let j = 1; j < maxJ; j++) {
+        handle(d.nodes[j], color);
+      }
+    }
+
+    // 点击已有线路后显示该线路的转折点（空心圆环，不遮挡箭头）
+    if (state.selectedRoute &&
+        !(state.drawing && state.drawing.routeRef === state.selectedRoute)) {
+      const route = state.selectedRoute;
+      for (let j = 1; j < route.nodes.length; j++) {
+        handle(route.nodes[j], colors[route.player]);
+      }
+    }
+  }
+
+  function drawAll() {
+    drawOverview();
+    if (state.editing) drawEditor();
+  }
+
+  /* ================= 画线收尾 ================= */
+  function commitPreviewPoint(d) {
+    const last = d.nodes[d.nodes.length - 1];
+    if (dist(last, d.preview) >= 0.9) {
+      d.nodes.push(makeNode(d.preview.x, d.preview.y));
+      clearRedo();
+      updateTurnButtons();
+    }
+  }
+
+  function dedupeNodes(nodes) {
+    const out = [];
+    for (const n of nodes) {
+      if (!out.length || dist(out[out.length - 1], n) >= 0.6) {
+        out.push(n);
+      }
+    }
+    return out;
+  }
+
+  function finishDrawing(save) {
+    const d = state.drawing;
+    if (!d) return;
+    state.drawing = null;
+    state.dragNode = null;
+    state.nodePress = null;
+
+    if (save) {
+      commitPreviewPoint(d);
+      if (!d.routeRef) {
+        // 新线路：完成后加入当前格
+        const nodes = dedupeNodes(d.nodes);
+        if (nodes.length >= 2) {
+          const k = keyOf(d.r, d.c);
+          if (!state.routes[k]) state.routes[k] = [];
+          state.routes[k].push({
+            player: d.player,
+            endStyle: d.endStyle || drawEndStyle,
+            lineStyle: d.lineStyle || drawLineStyle,
+            nodes
+          });
+        }
+      }
+      // 续画已有线路时，节点已直接写回该线路
+    }
+
+    if (d.routeRef) removeRouteIfEmpty(d.routeRef);
+
+    clearRedo();
+    state.selectedRoute = null;
+    updateTurnButtons();
+  }
+
+  function commitCurveRoute(rawPoints, player, endStyle, lineStyle) {
+    if (!state.editing || !rawPoints || rawPoints.length < 2) return;
+    const simplified = rdp(rawPoints, RDP_EPSILON);
+    if (simplified.length < 2) return;
+    const nodes = simplified.map(p => makeNode(p.x, p.y));
+    const k = keyOf(state.editing.r, state.editing.c);
+    const route = {
+      player: player || 'X',
+      type: 'curve',
+      endStyle: endStyle || drawEndStyle,
+      lineStyle: lineStyle || drawLineStyle,
+      nodes
+    };
+    if (!state.routes[k]) state.routes[k] = [];
+    state.routes[k].push(route);
+    state.selectedRoute = null;
+    clearRedo();
+    updateTurnButtons();
+  }
+
+  /* ================= 视图切换 ================= */
+  function updateSelectionUI() {
+    const hasSel = !!state.selected;
+    openEditorBtn.disabled = !hasSel;
+
+    const r = hasSel ? state.selected.r + 1 : 0;
+    const c = hasSel ? state.selected.c + 1 : 0;
+    const fullText = hasSel ? '已选 · 第 ' + r + ' 行 · 第 ' + c + ' 格' : '未选择格子';
+    const shortText = hasSel ? r + ' 行 · ' + c + ' 格' : '未选择';
+    if (selectionEchoText && selectionEchoText.textContent !== fullText) {
+      selectionEchoText.textContent = fullText;
+    }
+    if (selectionEchoTextShort && selectionEchoTextShort.textContent !== shortText) {
+      selectionEchoTextShort.textContent = shortText;
+    }
+    if (selectionEcho) {
+      selectionEcho.classList.toggle('is-editing', hasSel);
+      selectionEcho.title = hasSel
+        ? '已选第 ' + r + ' 行第 ' + c + ' 格，点击“进入绘制”开始画线'
+        : '单击画布中的格子以选中';
+      selectionEcho.setAttribute('aria-label', fullText);
+    }
+
+    const selectedRoutes = hasSel
+      ? (state.routes[keyOf(state.selected.r, state.selected.c)] || [])
+      : [];
+    if (clearCellBtn) clearCellBtn.disabled = selectedRoutes.length === 0;
+    if (clearAllBtn) clearAllBtn.disabled = Object.keys(state.routes).length === 0;
+  }
+
+  function openEditor(cell) {
+    if (!cell) return;
+    if (state.drawing) finishDrawing(true);
+    if (strokePoints) cancelStroke();
+    state.dragNode = null;
+    state.nodePress = null;
+    state.dragPlayer = null;
+    state.selectedRoute = null;
+    clearRedo();
+    state.editing = { r: cell.r, c: cell.c };
+    state.selected = { r: cell.r, c: cell.c };
+    editorTitle.textContent = '第 ' + (cell.r + 1) + ' 行 · 第 ' + (cell.c + 1) + ' 格';
+    editorTitle.title = editorTitle.textContent;
+    document.body.classList.add('editing');
+    updateSelectionUI();
+    updateModeButtons();
+    updateRouteStyleVisibility();
+    updateTurnButtons();
+    closeAllMenus();
+    resetClearConfirms();
+    drawAll();
+    requestAnimationFrame(() => editorCanvas.focus());
+  }
+
+  function closeEditor() {
+    if (!state.editing) return;
+    if (state.drawing) finishDrawing(true);
+    if (strokePoints) cancelStroke();
+    state.dragNode = null;
+    state.nodePress = null;
+    state.dragPlayer = null;
+    state.selectedRoute = null;
+    clearRedo();
+    state.selected = { r: state.editing.r, c: state.editing.c };
+    state.editing = null;
+    document.body.classList.remove('editing');
+    updateSelectionUI();
+    updateTurnButtons();
+    closeAllMenus();
+    resetClearConfirms();
+    drawAll();
+    requestAnimationFrame(() => overviewCanvas.focus());
+  }
+
+  /* ================= 总览交互 ================= */
+  function overviewCellFromEvent(ev) {
+    const p = toOverviewMM(ev);
+    return cellOfPagePoint(p.x, p.y);
+  }
+
+  overviewCanvas.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0) return;
+    resetClearConfirms();
+    const cell = overviewCellFromEvent(ev);
+    if (!cell) return;
+
+    // 触屏双击兜底：300ms 内同格再次按下且位移 <5px 视为双击进格（桌面仍用 dblclick）
+    if (ev.pointerType !== 'mouse') {
+      const now = performance.now();
+      const cellKey = cell.r + ',' + cell.c;
+      const isDoubleTap =
+        now - lastTap.time < 300 &&
+        cellKey === lastTap.cellKey &&
+        Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 5;
+      if (isDoubleTap) {
+        lastTap.time = 0;
+        openEditor(cell);
+        return;
+      }
+      lastTap = { time: now, x: ev.clientX, y: ev.clientY, cellKey };
+    }
+
+    state.selected = { r: cell.r, c: cell.c };
+    updateSelectionUI();
+    overviewCanvas.focus();
+    drawOverview();
+  });
+
+  overviewCanvas.addEventListener('dblclick', ev => {
+    const cell = overviewCellFromEvent(ev);
+    if (cell) openEditor(cell);
+  });
+
+  /* ================= 单格页交互 ================= */
+  editorCanvas.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 || !state.editing) return;
+    if (editorPointer !== null) return;
+    resetClearConfirms();
+    editorPointer = ev.pointerId;
+    try { editorCanvas.setPointerCapture(ev.pointerId); } catch (_) {}
+    editorCanvas.focus();
+
+    const p = clampLocal(toEditorMM(ev));
+    const positions = positionsFor(state.editing);
+
+    // 先按当前模式分发
+    if (editMode === 'move') {
+      const icon = hitPlayerLocal(p, positions);
+      if (icon) {
+        const pos = positions[icon];
+        state.dragPlayer = {
+          key: icon,
+          offsetX: p.x - pos.x,
+          offsetY: p.y - pos.y
+        };
+        state.selectedRoute = null;
+        state.nodePress = null;
+        state.dragNode = null;
+        updateTurnButtons();
+        drawEditor();
+      }
+      return;
+    }
+
+    // 手绘曲线：命中无线路球员图标即开始采集
+    if (editMode === 'route' && routeStyle === 'curve') {
+      const icon = hitPlayerLocal(p, positions);
+      if (icon) {
+        const existing = routeForIcon(state.editing, icon);
+        if (!existing) {
+          const start = positions[icon];
+          strokePoints = [{ x: start.x, y: start.y }];
+          strokePointerId = ev.pointerId;
+          strokePlayer = icon;
+          strokeEndStyle = drawEndStyle;
+          strokeLineStyle = drawLineStyle;
+          state.selectedRoute = null;
+          state.nodePress = null;
+          state.dragNode = null;
+          state.dragPlayer = null;
+          editorCanvas.style.cursor = 'crosshair';
+          drawEditor();
+          return;
+        }
+        // 已有线路：沿用现有行为，仅显示转折点
+        state.selectedRoute = existing;
+        state.nodePress = null;
+        state.dragNode = null;
+        updateTurnButtons();
+        drawEditor();
+        return;
+      }
+    }
+
+    if (state.drawing) {
+      const d = state.drawing;
+      const last = d.nodes[d.nodes.length - 1];
+      if (dist(last, p) >= 0.9) {
+        d.nodes.push(makeNode(p.x, p.y));
+        clearRedo();
+        updateTurnButtons();
+      }
+      d.preview = { x: p.x, y: p.y };
+      drawEditor();
+      return;
+    }
+
+    const icon = hitPlayerLocal(p, positions);
+    if (icon) {
+      const existing = routeForIcon(state.editing, icon);
+      if (existing) {
+        // 已有线路：只显示转折点，不新建线路
+        state.selectedRoute = existing;
+        updateTurnButtons();
+        drawEditor();
+        return;
+      }
+      state.selectedRoute = null;
+      state.nodePress = null;
+      clearRedo();
+      const start = positions[icon];
+      state.drawing = {
+        r: state.editing.r,
+        c: state.editing.c,
+        player: icon,
+        endStyle: drawEndStyle,
+        lineStyle: drawLineStyle,
+        nodes: [makeNode(start.x, start.y)],
+        preview: { x: start.x, y: start.y }
+      };
+      updateTurnButtons();
+      drawEditor();
+      return;
+    }
+
+    const node = hitNodeInCell(state.editing, p);
+    if (node) {
+      const wasSelected = state.selectedRoute === node.route;
+      state.selectedRoute = node.route;
+      state.nodePress = {
+        route: node.route,
+        nodeIndex: node.nodeIndex,
+        start: p,
+        wasSelected
+      };
+      state.dragNode = null;
+      updateTurnButtons();
+      drawEditor();
+      return;
+    }
+
+    const line = hitRouteLine(state.editing, p);
+    if (line) {
+      state.selectedRoute = line;
+      state.nodePress = null;
+      updateTurnButtons();
+      drawEditor();
+      return;
+    }
+
+    state.nodePress = null;
+    if (state.selectedRoute) {
+      state.selectedRoute = null;
+      updateTurnButtons();
+      drawEditor();
+    }
+  });
+
+  editorCanvas.addEventListener('pointermove', ev => {
+    if (!state.editing) return;
+    const raw = clampLocal(toEditorMM(ev));
+
+    if (strokePoints && ev.pointerId === strokePointerId) {
+      const last = strokePoints[strokePoints.length - 1];
+      if (Math.hypot(raw.x - last.x, raw.y - last.y) >= MIN_POINT_DIST) {
+        strokePoints.push({ x: raw.x, y: raw.y });
+      }
+      editorCanvas.style.cursor = 'crosshair';
+      drawEditor();
+      return;
+    }
+
+    if (editMode === 'move') {
+      if (state.dragPlayer) {
+        const d = state.dragPlayer;
+        const r = iconRadius(d.key);
+        const pad = 0.25;
+        let nx = clamp(raw.x - d.offsetX, r + pad, CELL_W - r - pad);
+        let ny = clamp(raw.y - d.offsetY, r + pad, CELL_H - r - pad);
+        // 光标进入起球线上下 2px 监测带时，图标中点吸附到线上
+        if (Math.abs(raw.y - BASE_Y) < SNAP_DIST_MM) ny = BASE_Y;
+        updatePlayerPosition(state.editing, d.key, nx, ny);
+        editorCanvas.style.cursor = 'grabbing';
+        drawEditor();
+      } else {
+        const positions = positionsFor(state.editing);
+        editorCanvas.style.cursor = hitPlayerLocal(raw, positions) ? 'grab' : 'default';
+      }
+      return;
+    }
+
+    if (state.drawing) {
+      state.drawing.preview = raw;
+      editorCanvas.style.cursor = 'crosshair';
+      drawEditor();
+      return;
+    }
+
+    if (state.dragNode) {
+      state.dragNode.route.nodes[state.dragNode.nodeIndex] = raw;
+      editorCanvas.style.cursor = 'move';
+      drawEditor();
+      return;
+    }
+
+    if (state.nodePress) {
+      if (dist(state.nodePress.start, raw) > DRAG_THRESHOLD) {
+        const np = state.nodePress;
+        state.nodePress = null;
+        state.dragNode = { route: np.route, nodeIndex: np.nodeIndex };
+        np.route.nodes[np.nodeIndex] = raw;
+        editorCanvas.style.cursor = 'move';
+        drawEditor();
+      } else {
+        editorCanvas.style.cursor = 'move';
+      }
+      return;
+    }
+
+    const positions = positionsFor(state.editing);
+    if (hitPlayerLocal(raw, positions) || hitRouteLine(state.editing, raw)) editorCanvas.style.cursor = 'pointer';
+    else if (hitNodeInCell(state.editing, raw)) editorCanvas.style.cursor = 'move';
+    else editorCanvas.style.cursor = 'default';
+  });
+
+  function endEditorPointer(ev) {
+    if (editorPointer !== null && ev && ev.pointerId !== editorPointer) return;
+    editorPointer = null;
+
+    if (strokePoints && ev && ev.pointerId === strokePointerId) {
+      const pts = strokePoints;
+      const player = strokePlayer;
+      cancelStroke();
+      if (pts.length >= 2) commitCurveRoute(pts, player, strokeEndStyle, strokeLineStyle);
+      drawAll();
+      updateTurnButtons();
+      return;
+    }
+
+    if (editMode === 'move') {
+      if (state.dragPlayer) {
+        state.dragPlayer = null;
+        editorCanvas.style.cursor = 'grab';
+        drawEditor();
+      }
+      return;
+    }
+
+    if (state.nodePress) {
+      const np = state.nodePress;
+      state.nodePress = null;
+      if (np.wasSelected) {
+        if ((np.route.type || 'line') === 'curve') {
+          // 曲线控制点单击只保持选中，不进入续画
+          drawEditor();
+        } else {
+          // 已选中直线线路的转折点：左键单击继续绘制
+          continueRouteFromHandle(np.route);
+        }
+      } else {
+        drawEditor();
+      }
+    }
+
+    if (state.dragNode) {
+      state.dragNode = null;
+      drawEditor();
+    }
+    updateTurnButtons();
+  }
+  editorCanvas.addEventListener('pointerup', endEditorPointer);
+  editorCanvas.addEventListener('pointercancel', endEditorPointer);
+
+  // 右键结束绘制
+  editorCanvas.addEventListener('contextmenu', ev => {
+    if (strokePoints) {
+      ev.preventDefault();
+      const pts = strokePoints;
+      const player = strokePlayer;
+      cancelStroke();
+      if (pts.length >= 2) commitCurveRoute(pts, player, strokeEndStyle, strokeLineStyle);
+      drawAll();
+      updateTurnButtons();
+      return;
+    }
+    if (!state.drawing) return;
+    ev.preventDefault();
+    state.drawing.preview = clampLocal(toEditorMM(ev));
+    finishDrawing(true);
+    drawAll();
+  });
+
+  /* ================= 键盘 ================= */
+  window.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && exportModalOpen) {
+      closeExportModal();
+      return;
+    }
+    if (ev.key === 'Escape' && openMenu) {
+      ev.preventDefault();
+      closeAllMenus();
+      return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+      ev.preventDefault();
+      saveBoardToLocal();
+      return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+      if (!state.editing) return;
+      ev.preventDefault();
+      if (ev.shiftKey) redoLastTurn();
+      else undoTurn();
+      return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
+      if (!state.editing) return;
+      ev.preventDefault();
+      redoLastTurn();
+      return;
+    }
+    if (state.editing && !exportModalOpen && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (ev.key.toLowerCase() === 'm') {
+        ev.preventDefault();
+        setEditMode('move');
+        return;
+      }
+      if (ev.key.toLowerCase() === 'r') {
+        ev.preventDefault();
+        setEditMode('route');
+        return;
+      }
+    }
+    if (ev.key === 'Escape') {
+      if (strokePoints) {
+        cancelStroke();
+        editorCanvas.style.cursor = 'default';
+        drawEditor();
+      } else if (state.drawing) {
+        finishDrawing(true);
+        drawAll();
+      } else if (state.editing) {
+        closeEditor();
+      }
+      return;
+    }
+    if (ev.key === 'Enter' && state.selected && !state.editing) {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'BUTTON' || tag === 'INPUT') return;
+      ev.preventDefault();
+      openEditor(state.selected);
+    }
+  });
+
+  /* ================= 工具栏 ================= */
+  const menuPairs = [
+    { btn: moreBtn, menu: moreMenu },
+    { btn: endCompactBtn, menu: endCompactMenu },
+    { btn: lineCompactBtn, menu: lineCompactMenu },
+    { btn: overviewMoreBtn, menu: overviewMoreMenu },
+    { btn: layoutToggleBtn, menu: layoutMenu }
+  ];
+  let openMenu = null;
+
+  function closeAllMenus() {
+    const hadFocus = !!(openMenu && openMenu.menu.contains(document.activeElement));
+    const trigger = openMenu ? openMenu.btn : null;
+    menuPairs.forEach(pair => {
+      pair.menu.hidden = true;
+      pair.btn.setAttribute('aria-expanded', 'false');
+    });
+    openMenu = null;
+    resetClearConfirms();
+    if (hadFocus && trigger) trigger.focus({ preventScroll: true });
+  }
+
+  function toggleMenu(btn, menu) {
+    const shouldOpen = menu.hidden;
+    closeAllMenus();
+    if (!shouldOpen) return;
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    openMenu = { btn, menu };
+    const first = menu.querySelector('button:not(:disabled)');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function setupMenuButton(btn, menu) {
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      toggleMenu(btn, menu);
+    });
+    menu.addEventListener('keydown', ev => {
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      const items = Array.from(menu.querySelectorAll('button:not(:disabled)'));
+      if (!items.length) return;
+      ev.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = ev.key === 'ArrowDown'
+        ? (current + 1) % items.length
+        : (current - 1 + items.length) % items.length;
+      items[next].focus();
+    });
+  }
+
+  setupMenuButton(moreBtn, moreMenu);
+  setupMenuButton(endCompactBtn, endCompactMenu);
+  setupMenuButton(lineCompactBtn, lineCompactMenu);
+  setupMenuButton(overviewMoreBtn, overviewMoreMenu);
+  setupMenuButton(layoutToggleBtn, layoutMenu);
+
+  overviewMoreMenu.addEventListener('click', ev => {
+    if (ev.target instanceof Element && ev.target.closest('[data-menu-close]')) {
+      closeAllMenus();
+    }
+  }, true);
+
+  document.addEventListener('pointerdown', ev => {
+    if (!openMenu) return;
+    if (openMenu.menu.contains(ev.target) || openMenu.btn.contains(ev.target)) return;
+    if (ev.target instanceof Element &&
+        ev.target.closest('#moreBtn, #endCompactBtn, #lineCompactBtn, #overviewMoreBtn, #layoutToggleBtn')) return;
+    ev.stopPropagation();
+    closeAllMenus();
+  }, true);
+
+  document.querySelectorAll('.compact-option[data-dim]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      onStyleButtonClick(btn.dataset.dim, btn.dataset.value);
+      closeAllMenus();
+    });
+  });
+
+  editorClearAllBtn.addEventListener('click', () => {
+    closeAllMenus();
+    clearActivePageRoutes();
+  });
+  editorExportBtn.addEventListener('click', () => {
+    closeAllMenus();
+    openExportModal();
+    requestAnimationFrame(() => {
+      if (!exportModalOpen) return;
+      const first = exportPageList.querySelector('input');
+      if (first) first.focus({ preventScroll: true });
+    });
+  });
+
+  undoTurnBtn.addEventListener('click', undoTurn);
+  redoTurnBtn.addEventListener('click', redoLastTurn);
+  moveModeBtn.addEventListener('click', () => setEditMode('move'));
+  routeModeBtn.addEventListener('click', () => setEditMode('route'));
+  lineStyleBtn.addEventListener('click', () => setRouteStyle('line'));
+  curveStyleBtn.addEventListener('click', () => setRouteStyle('curve'));
+  endArrowBtn.addEventListener('click', () => onStyleButtonClick('end', 'arrow'));
+  endBarBtn.addEventListener('click', () => onStyleButtonClick('end', 'bar'));
+  endDotBtn.addEventListener('click', () => onStyleButtonClick('end', 'dot'));
+  lineSolidBtn.addEventListener('click', () => onStyleButtonClick('line', 'solid'));
+  lineDashedBtn.addEventListener('click', () => onStyleButtonClick('line', 'dashed'));
+  lineZigzagBtn.addEventListener('click', () => onStyleButtonClick('line', 'zigzag'));
+
+  function clearCell(cell) {
+    if (!cell) return;
+    if (state.drawing) finishDrawing(true);
+    const k = keyOf(cell.r, cell.c);
+    if (!state.routes[k] || state.routes[k].length === 0) return;
+    delete state.routes[k];
+    state.selectedRoute = null;
+    clearRedo();
+    updateTurnButtons();
+    updateSelectionUI();
+    drawAll();
+  }
+
+  function setClearButtonLabel(btn, text) {
+    const label = btn.querySelector('[data-clear-label]');
+    if (label) label.textContent = text;
+    else btn.textContent = text;
+  }
+
+  function makeTwoStepClear(btn, getCell, onDone) {
+    let armed = false;
+    const reset = () => {
+      if (!armed) return;
+      armed = false;
+      btn.classList.remove('confirm-clear');
+      setClearButtonLabel(btn, '清空本格');
+    };
+    btn.addEventListener('click', () => {
+      const cell = getCell();
+      if (!armed) {
+        if (!cell) return;
+        armed = true;
+        btn.classList.add('confirm-clear');
+        setClearButtonLabel(btn, '确认清空');
+        return;
+      }
+      reset();
+      if (cell) clearCell(cell);
+      if (onDone) onDone();
+    });
+    return { reset };
+  }
+
+  const overviewClearConfirm = makeTwoStepClear(
+    clearCellBtn,
+    () => state.selected,
+    () => closeAllMenus()
+  );
+  const editorClearConfirm = makeTwoStepClear(
+    editorClearBtn,
+    () => state.editing,
+    () => closeAllMenus()
+  );
+
+  function resetClearConfirms() {
+    overviewClearConfirm.reset();
+    editorClearConfirm.reset();
+  }
+
+  function clearActivePageRoutes() {
+    if (state.drawing) finishDrawing(false);
+    if (Object.keys(state.routes).length === 0) return;
+    if (!confirm('确定清空本页全部格子的路线吗？')) return;
+    resetClearConfirms();
+    state.routes = Object.create(null);
+    syncActivePage();
+    state.selectedRoute = null;
+    clearRedo();
+    updateTurnButtons();
+    updateSelectionUI();
+    drawAll();
+  }
+
+  clearAllBtn.addEventListener('click', clearActivePageRoutes);
+
+  /* ================= 多页翻页 ================= */
+  // 战术卡稳定 ID：局域网 http:// 下 randomUUID 不可用，用 getRandomValues 兜底
+  function newPageId() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+    } catch (_) {}
+    const bytes = new Uint8Array(16);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) +
+      '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
+
+  function createPage() {
+    return {
+      id: newPageId(),
+      routes: Object.create(null),
+      positions: Object.create(null),
+      layoutKey: DEFAULT_LAYOUT_KEY
+    };
+  }
+
+  function syncActivePage() {
+    const p = pages[activePage];
+    if (!p) return;
+    p.routes = state.routes;
+    p.positions = state.positions;
+    p.layoutKey = layoutKey;
+  }
+
+  function resetTransientState() {
+    if (strokePoints) cancelStroke();
+    editorCanvas.style.cursor = 'default';
+    editorPointer = null;
+    state.drawing = null;
+    state.dragNode = null;
+    state.nodePress = null;
+    state.dragPlayer = null;
+    state.selectedRoute = null;
+    state.selected = null;
+    state.editing = null;
+    document.body.classList.remove('editing');
+    clearRedo();
+  }
+
+  function updatePageUI() {
+    const label = '第 ' + (activePage + 1) + ' / ' + pages.length + ' 页';
+    const text = (activePage + 1) + ' / ' + pages.length;
+    if (pageIndicator.textContent !== text) pageIndicator.textContent = text;
+    pageIndicator.setAttribute('aria-label', label);
+    pageIndicator.title = label;
+    prevPageBtn.disabled = activePage <= 0;
+    nextPageBtn.disabled = activePage >= pages.length - 1;
+    addPageBtn.disabled = pages.length >= MAX_PAGES;
+    delPageBtn.disabled = pages.length <= 1;
+  }
+
+  function refreshOverviewUI() {
+    updateOverviewCanvasSize();
+    applyLayoutUI();
+    updatePageUI();
+    updateSelectionUI();
+    updateModeButtons();
+    updateRouteStyleVisibility();
+    updateTurnButtons();
+    resetClearConfirms();
+    drawAll();
+  }
+
+  function boardHasContent() {
+    syncActivePage();
+    return pages.some(p => Object.keys(p.routes).length > 0);
+  }
+
+  function switchPage(index) {
+    if (index < 0 || index >= pages.length || index === activePage) return;
+    syncActivePage();
+    activePage = index;
+    const p = pages[activePage];
+    state.routes = p.routes;
+    state.positions = p.positions;
+    layoutKey = p.layoutKey;
+    resetTransientState();
+    refreshOverviewUI();
+  }
+
+  function addPage() {
+    if (pages.length >= MAX_PAGES) {
+      showToast('最多创建 10 张战术卡');
+      return;
+    }
+    syncActivePage();
+    pages.push(createPage());
+    switchPage(pages.length - 1);
+  }
+
+  function deletePage() {
+    if (pages.length <= 1) return;
+    const idx = activePage;
+    if (!confirm('删除当前第 ' + (idx + 1) + ' 页？此操作不可撤销。')) return;
+    if (strokePoints) cancelStroke();
+    pages.splice(idx, 1);
+    activePage = Math.min(idx, pages.length - 1);
+    const p = pages[activePage];
+    state.routes = p.routes;
+    state.positions = p.positions;
+    layoutKey = p.layoutKey;
+    resetTransientState();
+    refreshOverviewUI();
+    showToast('已删除第 ' + (idx + 1) + ' 页');
+  }
+
+  /* ================= 本地保存 / 载入 ================= */
+  function saveBoardToLocal() {
+    if (strokePoints) {
+      cancelStroke();
+      editorCanvas.style.cursor = 'default';
+    }
+    if (state.drawing) finishDrawing(true);
+    drawAll();
+    syncActivePage();
+
+    const payload = {
+      version: SAVE_VERSION,
+      savedAt: new Date().toISOString(),
+      activePage,
+      pages: pages.map(p => ({
+        id: p.id,
+        layoutKey: p.layoutKey,
+        routes: p.routes,
+        positions: p.positions
+      }))
+    };
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      showToast('保存失败：浏览器本地存储不可用');
+      return;
+    }
+    showToast('已保存到本机浏览器（第 ' + (activePage + 1) + ' 页 · ' + activeLayout().label + '）');
+  }
+
+  // 校验并清洗单页数据
+  function sanitizePage(rawPage) {
+    if (!rawPage || typeof rawPage !== 'object') return null;
+    if (!rawPage.routes || typeof rawPage.routes !== 'object' || Array.isArray(rawPage.routes)) return null;
+
+    const routes = Object.create(null);
+    const usedSeq = new Set();
+    let maxSeq = nodeSeq;
+
+    for (const key of Object.keys(rawPage.routes)) {
+      if (!/^\d+,\d+$/.test(key)) continue;
+      const list = rawPage.routes[key];
+      if (!Array.isArray(list)) continue;
+      const cleanList = [];
+      for (const route of list) {
+        if (!route || typeof route !== 'object') continue;
+        if (!ICON_KEYS.includes(route.player)) continue;
+        if (!Array.isArray(route.nodes) || route.nodes.length < 2) continue;
+
+        const nodes = [];
+        for (const n of route.nodes) {
+          if (!n || !Number.isFinite(n.x) || !Number.isFinite(n.y)) {
+            nodes.length = 0;
+            break;
+          }
+          nodes.push({
+            x: clamp(n.x, 0, CELL_W),
+            y: clamp(n.y, 0, CELL_H),
+            seq: Number.isFinite(n.seq) ? n.seq : null
+          });
+        }
+        if (nodes.length === 0) continue;
+
+        const clean = { player: route.player, nodes };
+        if (route.type === 'curve') clean.type = 'curve';
+        if (['arrow', 'bar', 'dot'].includes(route.endStyle)) clean.endStyle = route.endStyle;
+        if (['solid', 'dashed', 'zigzag'].includes(route.lineStyle)) clean.lineStyle = route.lineStyle;
+        cleanList.push(clean);
+
+        for (const n of nodes) {
+          if (n.seq === null) continue;
+          if (usedSeq.has(n.seq)) {
+            n.seq = null;
+          } else {
+            usedSeq.add(n.seq);
+            if (n.seq > maxSeq) maxSeq = n.seq;
+          }
+        }
+      }
+      if (cleanList.length) routes[key] = cleanList;
+    }
+
+    // 缺失或重复的序号统一补到最大序号之后，保证载入后的撤销顺序
+    for (const list of Object.values(routes)) {
+      for (const route of list) {
+        for (const n of route.nodes) {
+          if (n.seq === null) n.seq = ++maxSeq;
+        }
+      }
+    }
+
+    const positions = Object.create(null);
+    if (rawPage.positions && typeof rawPage.positions === 'object' && !Array.isArray(rawPage.positions)) {
+      for (const key of Object.keys(rawPage.positions)) {
+        if (!/^\d+,\d+$/.test(key)) continue;
+        const src = rawPage.positions[key];
+        if (!src || typeof src !== 'object') continue;
+        const cleanPos = {};
+        for (const pk of ICON_KEYS) {
+          const p = src[pk];
+          if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+            cleanPos[pk] = { x: clamp(p.x, 0, CELL_W), y: clamp(p.y, 0, CELL_H) };
+          } else {
+            cleanPos[pk] = { x: DEFAULT_POSITIONS[pk].x, y: DEFAULT_POSITIONS[pk].y };
+          }
+        }
+        positions[key] = cleanPos;
+      }
+    }
+
+    const savedLayout = Object.prototype.hasOwnProperty.call(LAYOUTS, rawPage.layoutKey)
+      ? rawPage.layoutKey : DEFAULT_LAYOUT_KEY;
+    return { layoutKey: savedLayout, routes, positions, maxSeq };
+  }
+
+  // 兼容 v1 单页存档与 v2 多页存档；结构不合法时返回 null
+  function sanitizeSavedBoard(data) {
+    if (!data || typeof data !== 'object') return null;
+    let rawPages;
+    if (data.version === 1) {
+      rawPages = [data];
+    } else if (data.version === SAVE_VERSION) {
+      if (!Array.isArray(data.pages) || data.pages.length === 0) return null;
+      rawPages = data.pages.slice(0, MAX_PAGES);
+    } else {
+      return null;
+    }
+
+    const cleanPages = [];
+    let maxSeq = nodeSeq;
+    for (const rawPage of rawPages) {
+      const p = sanitizePage(rawPage);
+      if (!p) continue;
+      const rawId = typeof rawPage.id === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(rawPage.id)
+        ? rawPage.id : newPageId();
+      cleanPages.push({ id: rawId, layoutKey: p.layoutKey, routes: p.routes, positions: p.positions });
+      if (p.maxSeq > maxSeq) maxSeq = p.maxSeq;
+    }
+    if (cleanPages.length === 0) return null;
+
+    let active = Number.isInteger(data.activePage) ? data.activePage : 0;
+    active = clamp(active, 0, cleanPages.length - 1);
+    return { pages: cleanPages, activePage: active, maxSeq };
+  }
+
+  function applySavedBoard(saved) {
+    pages = saved.pages.map(p => ({
+      id: p.id || newPageId(),
+      layoutKey: p.layoutKey,
+      routes: p.routes,
+      positions: p.positions
+    }));
+    activePage = clamp(saved.activePage || 0, 0, pages.length - 1);
+    const p = pages[activePage];
+    state.routes = p.routes;
+    state.positions = p.positions;
+    layoutKey = p.layoutKey;
+    nodeSeq = Math.max(nodeSeq, saved.maxSeq);
+    resetTransientState();
+  }
+
+  function loadBoardFromLocal() {
+    let raw;
+    try {
+      raw = localStorage.getItem(SAVE_KEY);
+    } catch (_) {
+      showToast('载入失败：浏览器本地存储不可用');
+      return;
+    }
+    if (!raw) {
+      showToast('暂无本地存档');
+      return;
+    }
+
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (_) {
+      showToast('本地存档无法读取');
+      return;
+    }
+    const saved = sanitizeSavedBoard(data);
+    if (!saved) {
+      showToast('本地存档无法读取');
+      return;
+    }
+    if (boardHasContent() && !confirm('载入将覆盖当前所有页面的内容，确定吗？')) return;
+
+    applySavedBoard(saved);
+    refreshOverviewUI();
+    showToast('已载入本地存档（' + pages.length + ' 页 · ' + activeLayout().label + '）');
+  }
+
+  // 启动时静默恢复；无存档或存档损坏时不提示
+  function autoLoadOnStartup() {
+    let raw;
+    try {
+      raw = localStorage.getItem(SAVE_KEY);
+    } catch (_) {
+      return false;
+    }
+    if (!raw) return false;
+
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (_) {
+      return false;
+    }
+    const saved = sanitizeSavedBoard(data);
+    if (!saved) return false;
+
+    applySavedBoard(saved);
+    showToast('已恢复上次保存的战术板');
+    return true;
+  }
+
+  function currentBoardPayload() {
+    if (strokePoints) {
+      cancelStroke();
+      editorCanvas.style.cursor = 'default';
+    }
+    if (state.drawing) finishDrawing(true);
+    syncActivePage();
+    return {
+      version: SAVE_VERSION,
+      savedAt: new Date().toISOString(),
+      activePage,
+      pages: pages.map(p => ({
+        id: p.id,
+        layoutKey: p.layoutKey,
+        routes: p.routes,
+        positions: p.positions
+      }))
+    };
+  }
+
+  function exportBoardData() {
+    const payload = currentBoardPayload();
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    downloadBlob(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+      '战术板数据_' + stamp + '.json'
+    );
+    showToast('已导出数据文件（JSON）');
+  }
+
+  async function importBoardData(file) {
+    if (!file) return;
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (_) {
+      showToast('数据文件无法读取');
+      return;
+    }
+    const saved = sanitizeSavedBoard(data);
+    if (!saved) {
+      showToast('数据文件格式不正确');
+      return;
+    }
+    if (boardHasContent() && !confirm('导入将覆盖当前所有页面的内容，确定吗？')) return;
+    applySavedBoard(saved);
+    refreshOverviewUI();
+    showToast('已导入数据（' + pages.length + ' 页 · ' + activeLayout().label + '）');
+  }
+
+  /* ================= 云端统一库：Worker 基地址 / Bearer Token / 乐观锁 ================= */
+  const CLOUD_API_BASE = (() => {
+    const meta = document.querySelector('meta[name="flag-cloud-api"]');
+    const fromMeta = meta && meta.content ? meta.content.trim() : '';
+    const fromWindow = typeof window.FLAG_CLOUD_API_BASE === 'string'
+      ? window.FLAG_CLOUD_API_BASE.trim() : '';
+    const fromQuery = new URLSearchParams(location.search).get('api') || '';
+    return (fromQuery || fromWindow || fromMeta).trim().replace(/\/+$/, '');
+  })();
+  const CLOUD_TOKEN_KEY = 'flag-board-cloud-token';
+
+  const CLOUD = {
+    enabled: false,       // 页面已连通云端 API
+    authed: false,        // 已持有有效登录 Token
+    token: '',            // Bearer Token
+    revision: 0,          // 云端当前版本号
+    updatedAt: null,      // 云端最后保存时间
+    lastSynced: '',       // 最近一次读取/保存时的 board 签名
+    saving: false
+  };
+
+  function apiUrl(pathname) {
+    return CLOUD_API_BASE ? CLOUD_API_BASE + pathname : pathname;
+  }
+
+  function readStoredToken() {
+    try { return localStorage.getItem(CLOUD_TOKEN_KEY) || ''; } catch (_) { return ''; }
+  }
+
+  function storeToken(token) {
+    CLOUD.token = token || '';
+    try {
+      if (CLOUD.token) localStorage.setItem(CLOUD_TOKEN_KEY, CLOUD.token);
+      else localStorage.removeItem(CLOUD_TOKEN_KEY);
+    } catch (_) {}
+  }
+
+  async function apiCall(pathname, options) {
+    const opts = Object.assign({ credentials: 'include', headers: {} }, options || {});
+    const headers = Object.assign({}, opts.headers);
+    if (CLOUD.token) headers.Authorization = 'Bearer ' + CLOUD.token;
+    if (opts.body !== undefined && typeof opts.body !== 'string') {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(opts.body);
+    }
+    opts.headers = headers;
+    const res = await fetch(apiUrl(pathname), opts);
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      const err = new Error((data && data.error) || ('HTTP ' + res.status));
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  function boardSignature(payload) {
+    return JSON.stringify({
+      version: payload.version,
+      activePage: payload.activePage,
+      pages: payload.pages
+    });
+  }
+
+  function formatCloudTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('zh-CN', {
+      month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function cloudDirty() {
+    if (!CLOUD.authed) return false;
+    if (!CLOUD.lastSynced) return boardHasContent();
+    return boardSignature(currentBoardPayload()) !== CLOUD.lastSynced;
+  }
+
+  function updateCloudUI() {
+    const show = CLOUD.enabled && CLOUD.authed;
+    cloudStatus.hidden = !show;
+    refreshBtn.hidden = !show;
+    saveCloudBtn.hidden = !show;
+    logoutBtn.hidden = !show;
+    if (!show) {
+      cloudStatus.textContent = '';
+      return;
+    }
+    const time = formatCloudTime(CLOUD.updatedAt);
+    const suffix = time ? ' · ' + time : (CLOUD.revision === 0 ? ' · 尚未保存' : '');
+    cloudStatus.textContent = '云端 r' + CLOUD.revision + suffix;
+    cloudStatus.title = '版本 r' + CLOUD.revision + (time ? '，最后保存于 ' + time : '');
+  }
+
+  function showAuth(message) {
+    authError.textContent = message || '';
+    authOverlay.classList.add('open');
+    setTimeout(() => authPassword.focus(), 60);
+  }
+
+  function hideAuth() {
+    authOverlay.classList.remove('open');
+    authPassword.value = '';
+  }
+
+  function handleAuthLost(message) {
+    storeToken('');
+    CLOUD.authed = false;
+    CLOUD.lastSynced = '';
+    updateCloudUI();
+    showAuth(message || '登录已失效，请重新输入共享口令');
+  }
+
+  async function doLogin(ev) {
+    ev.preventDefault();
+    authError.textContent = '';
+    const password = authPassword.value;
+    if (!password) {
+      authError.textContent = '请输入共享口令';
+      return;
+    }
+    authSubmitBtn.disabled = true;
+    storeToken('');
+    try {
+      const res = await apiCall('/api/login', { method: 'POST', body: { password } });
+      if (!res || !res.token) throw new Error('服务器未返回登录 Token');
+      storeToken(res.token);
+      CLOUD.authed = true;
+      hideAuth();
+      updateCloudUI();
+      await loadBoardFromCloud(false);
+    } catch (err) {
+      authError.textContent = err.status === 401
+        ? '口令不正确'
+        : ('无法连接云端：' + (err.message || '网络错误'));
+    } finally {
+      authSubmitBtn.disabled = false;
+    }
+  }
+
+  async function doLogout() {
+    try { await apiCall('/api/logout', { method: 'POST' }); } catch (_) {}
+    storeToken('');
+    CLOUD.authed = false;
+    CLOUD.lastSynced = '';
+    updateCloudUI();
+    showAuth();
+  }
+
+  // 把云端 board 应用到当前视图；返回是否成功
+  function applyCloudBoard(board) {
+    const saved = sanitizeSavedBoard(board);
+    if (!saved) return false;
+    applySavedBoard(saved);
+    refreshOverviewUI();
+    CLOUD.lastSynced = boardSignature(currentBoardPayload());
+    return true;
+  }
+
+  async function loadBoardFromCloud(announce) {
+    if (!CLOUD.enabled || !CLOUD.authed) return false;
+    try {
+      const res = await apiCall('/api/board');
+      CLOUD.revision = Number(res.revision) || 0;
+      CLOUD.updatedAt = res.updatedAt || null;
+      if (res.board == null) {
+        // 私有仓库中还没有 board.json：保留本机内容，首次保存时创建
+        CLOUD.lastSynced = '';
+        updateCloudUI();
+        if (announce !== false) showToast('云端暂无战术板，保存后建立');
+        return true;
+      }
+      if (!applyCloudBoard(res.board)) {
+        updateCloudUI();
+        showToast('云端数据格式不正确，已保留本机内容');
+        return false;
+      }
+      updateCloudUI();
+      if (announce !== false) {
+        const time = formatCloudTime(CLOUD.updatedAt);
+        showToast('已载入云端 r' + CLOUD.revision + (time ? ' · ' + time : ''));
+      }
+      return true;
+    } catch (err) {
+      if (err.status === 401) {
+        handleAuthLost();
+      } else {
+        showToast('读取云端失败：' + (err.message || '网络错误'));
+      }
+      return false;
+    }
+  }
+
+  async function refreshFromCloud() {
+    if (!CLOUD.authed) {
+      showAuth();
+      return;
+    }
+    if (cloudDirty()) {
+      const ok = confirm('检测到本机有未保存的修改。\n刷新最新会丢弃这些修改，确定继续吗？\n\n可先取消，用“更多 → 导出数据（JSON）”备份。');
+      if (!ok) return;
+    }
+    await loadBoardFromCloud(true);
+  }
+
+  async function saveBoardToCloud(force) {
+    if (!CLOUD.authed) {
+      showAuth();
+      return;
+    }
+    if (CLOUD.saving) return;
+    const payload = currentBoardPayload();
+    const signature = boardSignature(payload);
+    CLOUD.saving = true;
+    saveCloudBtn.disabled = true;
+    try {
+      const res = await apiCall('/api/board', {
+        method: 'PUT',
+        body: { baseRevision: CLOUD.revision, board: payload, force: force === true }
+      });
+      CLOUD.revision = Number(res.revision) || (CLOUD.revision + 1);
+      CLOUD.updatedAt = res.updatedAt || new Date().toISOString();
+      CLOUD.lastSynced = signature;
+      updateCloudUI();
+      showToast('已保存到云端 · r' + CLOUD.revision);
+    } catch (err) {
+      if (err.status === 401) {
+        handleAuthLost();
+      } else if (err.status === 409) {
+        showConflict(err.data || {});
+      } else {
+        showToast('保存失败：' + (err.message || '网络错误'));
+      }
+    } finally {
+      CLOUD.saving = false;
+      saveCloudBtn.disabled = false;
+    }
+  }
+
+  function showConflict(data) {
+    const rev = Number(data.revision) || 0;
+    const time = formatCloudTime(data.updatedAt);
+    conflictHint.textContent =
+      '你读取的是 r' + CLOUD.revision + '，云端已更新到 r' + rev +
+      (time ? '（' + time + '）' : '') + '。\n' +
+      '可以拉取最新（放弃本机未保存修改）、先导出 JSON 备份再拉取，或强制用本机内容覆盖云端。';
+    conflictHint.classList.add('warn');
+    conflictModal.classList.add('open');
+  }
+
+  function closeConflictModal() {
+    conflictModal.classList.remove('open');
+    conflictHint.classList.remove('warn');
+  }
+
+  async function initCloudMode() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      const ping = await apiCall('/api/ping');
+      if (!ping || ping.ok !== true || ping.app !== 'flag-board') return;
+    } catch (_) {
+      return; // 未配置 Worker 或同源没有后端，保持纯本机模式
+    }
+    CLOUD.enabled = true;
+    CLOUD.token = readStoredToken();
+    try {
+      const session = await apiCall('/api/session');
+      if (session && session.authenticated) {
+        CLOUD.authed = true;
+        CLOUD.revision = Number(session.revision) || 0;
+        CLOUD.updatedAt = session.updatedAt || null;
+        updateCloudUI();
+        await loadBoardFromCloud(false);
+      } else {
+        storeToken('');
+        updateCloudUI();
+        showAuth();
+      }
+    } catch (err) {
+      if (err.status === 401) {
+        handleAuthLost();
+      } else {
+        updateCloudUI();
+        showToast('云端连接异常，暂时使用本机保存');
+      }
+    }
+  }
+
+  /* ================= 导出：矢量 PDF / 无损 PNG ================= */
+  const PT_PER_MM = 72 / 25.4;
+  const A4_W = 210;                 // mm
+  const A4_H = 297;                 // mm
+  const A4_STRIP_H = A4_H / 3;      // 99 mm，三张卡各占一条
+  const A4_PNG_RES = 12;            // px/mm（约 305 dpi）
+
+  function hexToRgb01(hex) {
+    const h = hex.replace('#', '');
+    return [
+      parseInt(h.slice(0, 2), 16) / 255,
+      parseInt(h.slice(2, 4), 16) / 255,
+      parseInt(h.slice(4, 6), 16) / 255
+    ];
+  }
+
+  const num = (v) => String(Math.round(v * 1000) / 1000);
+
+  // 简单描边字形（设计 mm，y 向下，以图标圆心为原点），避免嵌入字体
+  function glyphStrokes(key) {
+    const s = ICON_FONT;
+    const hw = 0.30 * s;
+    const hh = 0.36 * s;
+    const ellipse = (rx, ry, cx, cy, start, end, steps, closed) => {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = start + (end - start) * i / steps;
+        pts.push({ x: cx + Math.cos(t) * rx, y: cy + Math.sin(t) * ry });
+      }
+      if (closed) pts.push(pts[0]);
+      return pts;
+    };
+    switch (key) {
+      case 'X': return [
+        [{ x: -hw, y: -hh }, { x: hw, y: hh }],
+        [{ x: hw, y: -hh }, { x: -hw, y: hh }]
+      ];
+      case 'Y': return [
+        [{ x: -hw, y: -hh }, { x: 0, y: 0 }, { x: hw, y: -hh }],
+        [{ x: 0, y: 0 }, { x: 0, y: hh }]
+      ];
+      case 'Z': return [
+        [{ x: -hw, y: -hh }, { x: hw, y: -hh }, { x: -hw, y: hh }, { x: hw, y: hh }]
+      ];
+      case 'C': return [
+        ellipse(0.82 * hh, hh, 0, 0, Math.PI * 55 / 180, Math.PI * 305 / 180, 18, false)
+      ];
+      case 'Q': return [
+        ellipse(0.85 * hh, 0.92 * hh, 0, -0.05 * hh, 0, Math.PI * 2, 22, true),
+        [{ x: 0.45 * hw, y: 0.45 * hh }, { x: 1.1 * hw, y: 1.05 * hh }]
+      ];
+      default: return [];
+    }
+  }
+
+  // 纯矢量内容流：背景、起球线、格线、路线、箭头、图标与白色字母
+  function buildVectorContent() {
+    const L = activeLayout();
+    const f = overviewFit();
+    const A = PT_PER_MM;
+    const ops = [];
+
+    const X = (mm) => mm * A;
+    const Y = (mm) => (L.h - mm) * A;
+    const pageX = (x) => f.ox + x * f.s;
+    const pageY = (y) => f.oy + y * f.s;
+    const pt = (x, y) => ({ x: X(pageX(x)), y: Y(pageY(y)) });
+
+    const strokeColor = (hex) => {
+      const [r, g, b] = hexToRgb01(hex);
+      ops.push(num(r) + ' ' + num(g) + ' ' + num(b) + ' RG');
+    };
+    const fillColor = (hex) => {
+      const [r, g, b] = hexToRgb01(hex);
+      ops.push(num(r) + ' ' + num(g) + ' ' + num(b) + ' rg');
+    };
+    const lineTo = (a, b) => {
+      ops.push(num(a.x) + ' ' + num(a.y) + ' m ' + num(b.x) + ' ' + num(b.y) + ' l S');
+    };
+    const polyline = (pts) => {
+      if (!pts.length) return;
+      ops.push(num(pts[0].x) + ' ' + num(pts[0].y) + ' m');
+      for (let i = 1; i < pts.length; i++) {
+        ops.push(num(pts[i].x) + ' ' + num(pts[i].y) + ' l');
+      }
+      ops.push('S');
+    };
+
+    // 背景（pt 绝对坐标）
+    ops.push('1 1 1 rg');
+    ops.push('0 0 ' + num(L.w * A) + ' ' + num(L.h * A) + ' re f');
+
+    // 1) 起球线
+    strokeColor(BASE_COLOR);
+    ops.push(num(BASE_LINE_W * f.s * A) + ' w');
+    ops.push('0 J');
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        const y = r * CELL_H + BASE_Y;
+        lineTo(
+          pt(c * CELL_W + BASELINE_INSET, y),
+          pt(c * CELL_W + CELL_W - BASELINE_INSET, y)
+        );
+      }
+    }
+
+    // 2) 格线（外框 + 内部横竖线）
+    strokeColor(BORDER_COLOR);
+    ops.push(num(BORDER_LINE_W * f.s * A) + ' w');
+    ops.push('0 J');
+    const inset = BORDER_LINE_W / 2;
+    const tl = pt(inset, inset);
+    const br = pt(f.gw - inset, f.gh - inset);
+    ops.push(
+      num(tl.x) + ' ' + num(br.y) + ' ' +
+      num(br.x - tl.x) + ' ' + num(tl.y - br.y) + ' re S'
+    );
+    for (let c = 1; c < f.cols; c++) {
+      lineTo(pt(c * CELL_W, 0), pt(c * CELL_W, f.gh));
+    }
+    for (let r = 1; r < f.rows; r++) {
+      lineTo(pt(0, r * CELL_H), pt(f.gw, r * CELL_H));
+    }
+
+    // 3) 路线、线型与末端样式
+    const arrowLenPt = ARROW_LEN * f.s * A;
+    const routeWidthPt = ROUTE_W * f.s * A;
+    const routeK = 0.5522847498;
+
+    const emitArrow = (a, b, color) => {
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 0.8 * f.s * A) return;
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const halfPt = ARROW_HALF * f.s * A;
+      const v1 = { x: b.x - arrowLenPt * ux + halfPt * uy, y: b.y - arrowLenPt * uy - halfPt * ux };
+      const v2 = { x: b.x - arrowLenPt * ux - halfPt * uy, y: b.y - arrowLenPt * uy + halfPt * ux };
+      fillColor(color);
+      ops.push(
+        num(b.x) + ' ' + num(b.y) + ' m ' +
+        num(v1.x) + ' ' + num(v1.y) + ' l ' +
+        num(v2.x) + ' ' + num(v2.y) + ' l f'
+      );
+    };
+
+    const emitBar = (a, b, color) => {
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 0.5 * f.s * A) return;
+      const nx = -(b.y - a.y) / len;
+      const ny = (b.x - a.x) / len;
+      const half = BAR_HALF * f.s * A;
+      ops.push('[] 0 d');   // 短横线始终为实线
+      strokeColor(color);
+      ops.push(num(routeWidthPt) + ' w');
+      ops.push('1 J');
+      ops.push(
+        num(b.x - nx * half) + ' ' + num(b.y - ny * half) + ' m ' +
+        num(b.x + nx * half) + ' ' + num(b.y + ny * half) + ' l S'
+      );
+    };
+
+    const emitDot = (at, color) => {
+      const rp = DOT_R * f.s * A;
+      fillColor(color);
+      ops.push(
+        num(at.x + rp) + ' ' + num(at.y) + ' m ' +
+        num(at.x + rp) + ' ' + num(at.y + routeK * rp) + ' ' +
+        num(at.x + routeK * rp) + ' ' + num(at.y + rp) + ' ' +
+        num(at.x) + ' ' + num(at.y + rp) + ' c ' +
+        num(at.x - routeK * rp) + ' ' + num(at.y + rp) + ' ' +
+        num(at.x - rp) + ' ' + num(at.y + routeK * rp) + ' ' +
+        num(at.x - rp) + ' ' + num(at.y) + ' c ' +
+        num(at.x - rp) + ' ' + num(at.y - routeK * rp) + ' ' +
+        num(at.x - routeK * rp) + ' ' + num(at.y - rp) + ' ' +
+        num(at.x) + ' ' + num(at.y - rp) + ' c ' +
+        num(at.x + routeK * rp) + ' ' + num(at.y - rp) + ' ' +
+        num(at.x + rp) + ' ' + num(at.y - routeK * rp) + ' ' +
+        num(at.x + rp) + ' ' + num(at.y) + ' c f'
+      );
+    };
+
+    const emitEnd = (a, b, color, endStyle) => {
+      if (endStyle === 'bar') emitBar(a, b, color);
+      else if (endStyle === 'dot') emitDot(b, color);
+      else emitArrow(a, b, color);
+    };
+
+    const dashOn = DASH_ON * f.s * A;
+    const dashOff = DASH_OFF * f.s * A;
+    const zigAmp = ZIG_AMP * f.s * A;
+    const zigStep = ZIG_STEP * f.s * A;
+
+    ops.push('1 J 1 j');
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        const list = state.routes[keyOf(r, c)];
+        if (!list) continue;
+        for (const route of list) {
+          const nodes = route.nodes;
+          if (!nodes || nodes.length < 2) continue;
+          const type = route.type || 'line';
+          const lineStyle = route.lineStyle || 'solid';
+          const endStyle = route.endStyle || 'arrow';
+          const color = colors[route.player];
+          const pts = nodes.map(n => pt(c * CELL_W + n.x, r * CELL_H + n.y));
+
+          ops.push(lineStyle === 'dashed'
+            ? '[' + num(dashOn) + ' ' + num(dashOff) + '] 0 d'
+            : '[] 0 d');
+          strokeColor(color);
+          ops.push(num(routeWidthPt) + ' w');
+
+          if (type === 'curve' && lineStyle !== 'zigzag') {
+            // Catmull-Rom → 三次贝塞尔；仅箭头截短末段
+            ops.push(num(pts[0].x) + ' ' + num(pts[0].y) + ' m');
+            for (let i = 0; i < pts.length - 1; i++) {
+              const p0 = pts[i - 1] || pts[i];
+              const p1 = pts[i];
+              const p2 = pts[i + 1];
+              const p3 = pts[i + 2] || p2;
+              let { cp1, cp2 } = catmullRomToBezier(p0, p1, p2, p3);
+              let end = p2;
+              if (endStyle === 'arrow' && i === pts.length - 2) {
+                const trimmed = trimCurveEnd(p1, cp1, cp2, p2, arrowLenPt);
+                if (trimmed) {
+                  cp1 = trimmed.cp1;
+                  cp2 = trimmed.cp2;
+                  end = trimmed.end;
+                }
+              }
+              ops.push(
+                num(cp1.x) + ' ' + num(cp1.y) + ' ' +
+                num(cp2.x) + ' ' + num(cp2.y) + ' ' +
+                num(end.x) + ' ' + num(end.y) + ' c'
+              );
+            }
+            ops.push('S');
+            emitEnd(pts[pts.length - 2], pts[pts.length - 1], color, endStyle);
+          } else {
+            // 直线折线，或曲线采样后的 zigzag 线型
+            const basePts = type === 'curve'
+              ? curveToPolyline(nodes).map(n => pt(c * CELL_W + n.x, r * CELL_H + n.y))
+              : pts;
+            const renderPts = lineStyle === 'zigzag'
+              ? zigzagPolyline(basePts, zigAmp, zigStep)
+              : basePts;
+            const a = renderPts[renderPts.length - 2];
+            const b = renderPts[renderPts.length - 1];
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+
+            let linePts = renderPts;
+            if (endStyle === 'arrow' && len > arrowLenPt * 1.5) {
+              linePts = renderPts.slice();
+              linePts[linePts.length - 1] = {
+                x: b.x - (b.x - a.x) / len * arrowLenPt,
+                y: b.y - (b.y - a.y) / len * arrowLenPt
+              };
+            }
+            polyline(linePts);
+            emitEnd(a, b, color, endStyle);
+          }
+        }
+      }
+    }
+    ops.push('[] 0 d');
+
+    // 4) 图标圆点 + 白色字母
+    const K = 0.5522847498;
+    for (let r = 0; r < f.rows; r++) {
+      for (let c = 0; c < f.cols; c++) {
+        const positions = positionsFor({ r, c });
+        for (const key of ICON_KEYS) {
+          const pos = positions[key];
+          const cxMm = c * CELL_W + pos.x;
+          const cyMm = r * CELL_H + pos.y;
+          const center = pt(cxMm, cyMm);
+          const rp = iconRadius(key) * f.s * A;
+
+          fillColor(colors[key]);
+          ops.push(
+            num(center.x + rp) + ' ' + num(center.y) + ' m ' +
+            num(center.x + rp) + ' ' + num(center.y + K * rp) + ' ' +
+            num(center.x + K * rp) + ' ' + num(center.y + rp) + ' ' +
+            num(center.x) + ' ' + num(center.y + rp) + ' c ' +
+            num(center.x - K * rp) + ' ' + num(center.y + rp) + ' ' +
+            num(center.x - rp) + ' ' + num(center.y + K * rp) + ' ' +
+            num(center.x - rp) + ' ' + num(center.y) + ' c ' +
+            num(center.x - rp) + ' ' + num(center.y - K * rp) + ' ' +
+            num(center.x - K * rp) + ' ' + num(center.y - rp) + ' ' +
+            num(center.x) + ' ' + num(center.y - rp) + ' c ' +
+            num(center.x + K * rp) + ' ' + num(center.y - rp) + ' ' +
+            num(center.x + rp) + ' ' + num(center.y - K * rp) + ' ' +
+            num(center.x + rp) + ' ' + num(center.y) + ' c f'
+          );
+
+          const glyphPt = (gx, gy) => ({
+            x: X(pageX(cxMm) + gx * f.s),
+            y: Y(pageY(cyMm) + gy * f.s)
+          });
+          strokeColor('#ffffff');
+          ops.push(num(0.15 * ICON_FONT * f.s * A) + ' w');
+          ops.push('1 J 1 j');
+          for (const poly of glyphStrokes(key)) {
+            polyline(poly.map(g => glyphPt(g.x, g.y)));
+          }
+        }
+      }
+    }
+
+    return ops.join('\n') + '\n';
+  }
+
+  // pageSpecs: [{ content, w, h }]，支持 1–3 页
+  function buildPDFBlob(pageSpecs) {
+    const encoder = new TextEncoder();
+    const parts = [];
+    let length = 0;
+    const pushStr = (s) => {
+      const b = encoder.encode(s);
+      parts.push(b);
+      length += b.length;
+    };
+    const pushBytes = (b) => {
+      parts.push(b);
+      length += b.length;
+    };
+    const offsets = [];
+    const startObj = (s) => {
+      offsets.push(length);
+      pushStr(s);
+    };
+
+    pushStr('%PDF-1.4\n');
+    pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+    const count = pageSpecs.length;
+    const kids = pageSpecs.map((_, i) => (3 + i * 2) + ' 0 R').join(' ');
+    startObj('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    startObj('2 0 obj\n<< /Type /Pages /Kids [' + kids + '] /Count ' + count + ' >>\nendobj\n');
+
+    pageSpecs.forEach((spec, i) => {
+      const pageId = 3 + i * 2;
+      const contentId = pageId + 1;
+      const wStr = (spec.w * PT_PER_MM).toFixed(3);
+      const hStr = (spec.h * PT_PER_MM).toFixed(3);
+      startObj(pageId + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + wStr + ' ' + hStr +
+        '] /Resources << /ProcSet [/PDF] >> /Contents ' + contentId + ' 0 R >>\nendobj\n');
+      startObj(contentId + ' 0 obj\n<< /Length ' + spec.content.length + ' >>\nstream\n' +
+        spec.content + 'endstream\nendobj\n');
+    });
+
+    const xrefPos = length;
+    const objCount = 2 + count * 2;
+    pushStr('xref\n0 ' + (objCount + 1) + '\n0000000000 65535 f \n');
+    for (const off of offsets) pushStr(String(off).padStart(10, '0') + ' 00000 n \n');
+    pushStr('trailer\n<< /Size ' + (objCount + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  // 临时切换到指定页生成内容，完成后恢复当前页
+  function withPageData(pageIndex, fn) {
+    syncActivePage();
+    const prev = {
+      activePage,
+      layoutKey,
+      routes: state.routes,
+      positions: state.positions
+    };
+    const page = pages[pageIndex];
+    activePage = pageIndex;
+    state.routes = page.routes;
+    state.positions = page.positions;
+    layoutKey = page.layoutKey;
+    updateOverviewCanvasSize();
+    try {
+      return fn();
+    } finally {
+      activePage = prev.activePage;
+      state.routes = prev.routes;
+      state.positions = prev.positions;
+      layoutKey = prev.layoutKey;
+      updateOverviewCanvasSize();
+    }
+  }
+
+  function buildPageSpecs(indices) {
+    return indices.map(i => withPageData(i, () => {
+      const L = activeLayout();
+      return { content: buildVectorContent(), w: L.w, h: L.h, short: L.short };
+    }));
+  }
+
+  // 三张卡合版：A4 纵向均分 3 条，每张保持横向比例居中
+  function buildA4CompositeContent(specs) {
+    const ops = [];
+    specs.forEach((spec, i) => {
+      const s = Math.min(A4_W / spec.w, A4_STRIP_H / spec.h);
+      const drawW = spec.w * s;
+      const drawH = spec.h * s;
+      const x = (A4_W - drawW) / 2;
+      const y = (A4_H - (i + 1) * A4_STRIP_H) + (A4_STRIP_H - drawH) / 2;
+      ops.push('q');
+      ops.push(
+        num(s) + ' 0 0 ' + num(s) + ' ' +
+        num(x * PT_PER_MM) + ' ' + num(y * PT_PER_MM) + ' cm'
+      );
+      ops.push(spec.content.trimEnd());
+      ops.push('Q');
+    });
+    return ops.join('\n') + '\n';
+  }
+
+  function exportPDF(indices) {
+    const pagesToExport = indices && indices.length ? indices : [activePage];
+    const specs = buildPageSpecs(pagesToExport);
+    drawAll();
+    if (specs.length === EXPORT_MAX_PAGES) {
+      downloadBlob(
+        buildPDFBlob([{ content: buildA4CompositeContent(specs), w: A4_W, h: A4_H }]),
+        '24格腰旗橄榄球战术卡_A4三张.pdf'
+      );
+      return;
+    }
+    const base = '24格腰旗橄榄球战术卡';
+    const filename = specs.length === 1
+      ? base + '_' + specs[0].short + 'cm.pdf'
+      : base + '_多页_' + specs.length + '页.pdf';
+    downloadBlob(buildPDFBlob(specs), filename);
+  }
+
+  // 三张卡合版 PNG：一张 A4 画布
+  function exportA4PNG(indices) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(A4_W * A4_PNG_RES);
+    canvas.height = Math.round(A4_H * A4_PNG_RES);
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+
+    indices.forEach((pageIndex, i) => {
+      withPageData(pageIndex, () => {
+        const prevPrinting = isPrinting;
+        isPrinting = true;
+        drawOverview();
+        try {
+          const L = activeLayout();
+          const s = Math.min(A4_W / L.w, A4_STRIP_H / L.h);
+          const dw = L.w * s * A4_PNG_RES;
+          const dh = L.h * s * A4_PNG_RES;
+          const dx = (A4_W * A4_PNG_RES - dw) / 2;
+          const dy = (i * A4_STRIP_H + (A4_STRIP_H - L.h * s) / 2) * A4_PNG_RES;
+          g.drawImage(overviewCanvas, dx, dy, dw, dh);
+        } finally {
+          isPrinting = prevPrinting;
+        }
+      });
+    });
+    drawAll();
+
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = '24格战术卡_A4三张.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function exportPNG(indices) {
+    const pagesToExport = indices && indices.length ? indices : [activePage];
+    if (pagesToExport.length === EXPORT_MAX_PAGES) {
+      exportA4PNG(pagesToExport);
+      return;
+    }
+    const outputs = pagesToExport.map(pageIndex => withPageData(pageIndex, () => {
+      const prevPrinting = isPrinting;
+      isPrinting = true;
+      drawOverview();
+      try {
+        return {
+          dataUrl: overviewCanvas.toDataURL('image/png'),
+          short: activeLayout().short,
+          pageNo: pageIndex + 1
+        };
+      } finally {
+        isPrinting = prevPrinting;
+      }
+    }));
+    drawAll();
+    outputs.forEach(o => {
+      const a = document.createElement('a');
+      a.href = o.dataUrl;
+      a.download = outputs.length === 1
+        ? '24格战术卡_' + o.short + '.png'
+        : '24格战术卡_第' + o.pageNo + '页_' + o.short + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+  }
+
+  /* ================= 多页导出选择弹窗 ================= */
+  function selectedExportPages() {
+    return Array.from(exportPageList.querySelectorAll('input:checked'))
+      .map(cb => Number(cb.value))
+      .sort((a, b) => a - b);
+  }
+
+  function updateExportHint(message, warn) {
+    exportHint.textContent = message;
+    exportHint.classList.toggle('warn', !!warn);
+  }
+
+  const EXPORT_HINT_DEFAULT = '护腕最多容纳 3 张；选满 3 张时自动排成一张 A4（纵向 3 条，便于裁剪），1–2 张按原方式导出。';
+
+  // 为全部战术卡生成缩略图（不影响当前页数据）
+  function buildPageThumbnails() {
+    const urls = pages.map((_, i) => withPageData(i, () => {
+      const prevPrinting = isPrinting;
+      isPrinting = true;
+      drawOverview();
+      let url;
+      try {
+        const src = overviewCanvas;
+        const targetW = 320;
+        const ratio = Math.min(1, targetW / src.width);
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(src.width * ratio));
+        c.height = Math.max(1, Math.round(src.height * ratio));
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(src, 0, 0, c.width, c.height);
+        url = c.toDataURL('image/png');
+      } finally {
+        isPrinting = prevPrinting;
+      }
+      return url;
+    }));
+    drawAll();
+    return urls;
+  }
+
+  function openExportModal() {
+    exportReturnFocus = document.activeElement;
+    const thumbs = buildPageThumbnails();
+    exportPageList.innerHTML = '';
+    pages.forEach((p, i) => {
+      const L = LAYOUTS[p.layoutKey] || LAYOUTS[DEFAULT_LAYOUT_KEY];
+      const card = document.createElement('label');
+      card.className = 'export-page-card';
+
+      const head = document.createElement('span');
+      head.className = 'export-page-head';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = String(i);
+      cb.checked = i === activePage;
+      cb.addEventListener('change', () => {
+        if (selectedExportPages().length > EXPORT_MAX_PAGES) {
+          cb.checked = false;
+          updateExportHint('最多同时导出 3 页（护腕容量）。', true);
+          return;
+        }
+        updateExportHint(EXPORT_HINT_DEFAULT, false);
+      });
+      head.appendChild(cb);
+      head.appendChild(document.createTextNode('第 ' + (i + 1) + ' 页'));
+
+      const img = document.createElement('img');
+      img.className = 'export-page-thumb';
+      img.src = thumbs[i];
+      img.alt = '第 ' + (i + 1) + ' 页缩略图';
+
+      const meta = document.createElement('span');
+      meta.className = 'export-page-meta';
+      meta.textContent = L.label + ' · ' + L.cols + '×' + L.rows + ' · ' + (L.cols * L.rows) + ' 格';
+
+      card.appendChild(head);
+      card.appendChild(img);
+      card.appendChild(meta);
+      exportPageList.appendChild(card);
+    });
+    updateExportHint(EXPORT_HINT_DEFAULT, false);
+    exportModal.classList.add('open');
+    exportModalOpen = true;
+  }
+
+  function closeExportModal() {
+    exportModal.classList.remove('open');
+    exportModalOpen = false;
+    const target = exportReturnFocus;
+    exportReturnFocus = null;
+    if (target && document.contains(target)) {
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  function confirmExport(kind) {
+    const indices = selectedExportPages();
+    if (indices.length === 0) {
+      updateExportHint('请至少选择 1 页。', true);
+      return;
+    }
+    closeExportModal();
+    if (kind === 'pdf') exportPDF(indices);
+    else exportPNG(indices);
+  }
+
+  function applyLayoutUI() {
+    const L = activeLayout();
+    const f = overviewFit();
+    const cw = (CELL_W * f.s).toFixed(1);
+    const ch = (CELL_H * f.s).toFixed(1);
+    const total = L.cols * L.rows;
+    const layoutTitle = '排版：' + L.label + ' · ' + L.cols + '×' + L.rows + ' · ' + total + ' 格';
+    if (layoutToggleLabel) layoutToggleLabel.textContent = total + ' 格';
+    layoutToggleBtn.title = layoutTitle;
+    layoutToggleBtn.setAttribute('aria-label', layoutTitle);
+    if (layoutMenu) {
+      layoutMenu.querySelectorAll('[data-layout]').forEach(btn => {
+        const active = btn.dataset.layout === layoutKey;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', String(active));
+      });
+    }
+    const subset = layoutKey === 'large' ? '' : ' · 仅显示 24 格左上区域 ' + total + ' 格';
+    pageSub.textContent = L.label + ' · ' + total + ' 格（' + L.cols + '×' + L.rows + '）' +
+      subset + ' · 单格约 ' + cw + ' × ' + ch + ' mm · 白底打印版';
+    document.documentElement.style.setProperty('--print-w', L.w + 'mm');
+    document.documentElement.style.setProperty('--print-h', L.h + 'mm');
+    document.getElementById('pageSizeStyle').textContent =
+      '@page { size: ' + L.w + 'mm ' + L.h + 'mm; margin: 0; }';
+  }
+
+  function setLayout(nextKey) {
+    if (!LAYOUTS[nextKey] || nextKey === layoutKey) return;
+    layoutKey = nextKey;
+    syncActivePage();
+    const L = activeLayout();
+    if (state.selected && (state.selected.r >= L.rows || state.selected.c >= L.cols)) {
+      state.selected = null;
+    }
+    updateOverviewCanvasSize();
+    applyLayoutUI();
+    updateSelectionUI();
+    resetClearConfirms();
+    drawOverview();
+    if (layoutKey === 'large') {
+      showToast('已切换到 18 × 10 cm，全部 24 格数据可见。');
+    } else {
+      showToast('当前排版仅显示左上 ' + (L.cols * L.rows) + ' 格，其余格数据仍保留。');
+    }
+  }
+
+  layoutMenu.querySelectorAll('[data-layout]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setLayout(btn.dataset.layout);
+      closeAllMenus();
+    });
+  });
+  exportBtn.addEventListener('click', () => {
+    openExportModal();
+    requestAnimationFrame(() => {
+      if (!exportModalOpen) return;
+      const first = exportPageList.querySelector('input');
+      if (first) first.focus({ preventScroll: true });
+    });
+  });
+  saveLocalBtn.addEventListener('click', saveBoardToLocal);
+  loadLocalBtn.addEventListener('click', loadBoardFromLocal);
+  exportDataBtn.addEventListener('click', exportBoardData);
+  importDataBtn.addEventListener('click', () => importDataInput.click());
+  importDataInput.addEventListener('change', () => {
+    const file = importDataInput.files && importDataInput.files[0];
+    importBoardData(file).finally(() => { importDataInput.value = ''; });
+  });
+
+  refreshBtn.addEventListener('click', refreshFromCloud);
+  saveCloudBtn.addEventListener('click', () => saveBoardToCloud(false));
+  logoutBtn.addEventListener('click', doLogout);
+  authForm.addEventListener('submit', doLogin);
+
+  conflictCancelBtn.addEventListener('click', closeConflictModal);
+  conflictPullBtn.addEventListener('click', () => {
+    closeConflictModal();
+    loadBoardFromCloud(true);
+  });
+  conflictForceBtn.addEventListener('click', () => {
+    closeConflictModal();
+    saveBoardToCloud(true);
+  });
+  conflictBackupBtn.addEventListener('click', () => {
+    closeConflictModal();
+    exportBoardData();
+    loadBoardFromCloud(true);
+  });
+  conflictModal.addEventListener('click', ev => {
+    if (ev.target === conflictModal) closeConflictModal();
+  });
+
+  prevPageBtn.addEventListener('click', () => switchPage(activePage - 1));
+  nextPageBtn.addEventListener('click', () => switchPage(activePage + 1));
+  addPageBtn.addEventListener('click', addPage);
+  delPageBtn.addEventListener('click', deletePage);
+  exportCancelBtn.addEventListener('click', closeExportModal);
+  exportPdfConfirmBtn.addEventListener('click', () => confirmExport('pdf'));
+  exportPngConfirmBtn.addEventListener('click', () => confirmExport('png'));
+  exportModal.addEventListener('click', ev => {
+    if (ev.target === exportModal) closeExportModal();
+  });
+
+  openEditorBtn.addEventListener('click', () => {
+    if (state.selected) openEditor(state.selected);
+  });
+
+  backBtn.addEventListener('click', closeEditor);
+
+  document.getElementById('printBtn').addEventListener('click', () => {
+    window.print();
+  });
+
+  window.addEventListener('beforeprint', () => {
+    if (state.drawing) finishDrawing(true);
+    isPrinting = true;
+    drawAll();
+  });
+  window.addEventListener('afterprint', () => {
+    isPrinting = false;
+    drawAll();
+  });
+
+  /* ================= 启动 ================= */
+  autoLoadOnStartup();
+  updateOverviewCanvasSize();
+  applyLayoutUI();
+  updatePageUI();
+  updateSelectionUI();
+  updateModeButtons();
+  updateRouteStyleVisibility();
+  updateTurnButtons();
+  resetClearConfirms();
+  drawAll();
+  initCloudMode();
+})();
+</script>
+</body>
+</html>

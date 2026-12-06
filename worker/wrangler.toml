@@ -1,0 +1,18 @@
+name = "flag-board-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+GH_OWNER = "your-github-name"
+GH_REPO = "flag-board-data"
+GH_PATH = "data/board.json"
+GH_BRANCH = "main"
+# 建议设置成你的 GitHub Pages 源站，例如：
+# ALLOWED_ORIGINS = "https://your-name.github.io"
+# SESSION_TTL_SECONDS = "604800"
+
+# Secrets（不要写进本文件，使用 wrangler secret put 或 Dashboard 设置）：
+#   TEAM_PASSCODE
+#   SESSION_SECRET
+#   GH_TOKEN
