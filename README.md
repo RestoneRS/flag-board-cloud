@@ -85,14 +85,27 @@ ALLOWED_ORIGINS = "https://<你的用户名>.github.io"
 
 `ALLOWED_ORIGINS` 可以留空：留空时会回显任意 Origin，仍需要有效 Bearer Token 才能读写。多人小圈子建议填上 Pages 的 Origin。
 
-### 3. 登录 Cloudflare 并设置 Secrets
+### 3. 登录 Cloudflare 并首次部署
 
 ```bash
-npx wrangler login
+npx wrangler login      # 会打开浏览器授权，成功后回到终端
+npx wrangler deploy     # 首次部署，记下输出的 https://...workers.dev
+```
+
+此时 Worker 代码已经上线，但还没有设置 Secrets，登录接口会报 500，这是预期现象。
+
+### 4. 设置 Secrets
+
+逐条执行下面命令。每条命令回车后会提示 `Enter a secret value:`，输入内容时终端不回显，输入完按回车：
+
+```bash
 npx wrangler secret put TEAM_PASSCODE     # 给小圈子用的共享口令
 npx wrangler secret put SESSION_SECRET    # 32 位以上随机字符串
 npx wrangler secret put GH_TOKEN          # 第 1 步的 github_pat_...
 ```
+
+看到 `Success! Uploaded secret TEAM_PASSCODE` 之类即成功。
+如果提示 `Worker not found`，说明首次部署还没完成，先执行第 3 步的 `npx wrangler deploy`。
 
 `SESSION_SECRET` 可以用下面任一方式生成：
 
@@ -107,15 +120,6 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 - `SESSION_TTL_SECONDS`：Token 有效期，默认 `604800`（7 天）。
 - `ALLOWED_ORIGINS`：逗号分隔的允许 Origin 列表。
-
-### 4. 部署
-
-```bash
-npm run deploy
-# 等价于 npx wrangler deploy
-```
-
-记下输出里的 `https://flag-board-api.<你的子域>.workers.dev`。
 
 ### 5. 快速自检
 
