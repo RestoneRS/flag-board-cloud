@@ -1290,11 +1290,11 @@
 </main>
 
 <script>
-  // 部署到 GitHub Pages 时，把这里改成你的 Cloudflare Worker 地址，例如：
-  // window.FLAG_CLOUD_API_BASE = 'https://flag-board-api.your-name.workers.dev';
-  // 留空则请求同源 /api（自托管或本地 node server 时可用）。
-  // 也可以用 URL 参数临时覆盖：?api=https://xxx.workers.dev
-  window.FLAG_CLOUD_API_BASE = 'https://flag-board-api.redstone-rs1.workers.dev';
+  // 同源部署（Netlify 同时托管前端和 Functions）留空即可。
+  // 如果前端放在 GitHub Pages，填 Netlify 站点地址，例如：
+  // window.FLAG_CLOUD_API_BASE = 'https://your-site.netlify.app';
+  // 也可以用 URL 参数临时覆盖：?api=https://your-site.netlify.app
+  window.FLAG_CLOUD_API_BASE = '';
 </script>
 <script>
 (() => {

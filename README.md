@@ -1,220 +1,226 @@
 # flag-board-cloud
 
-5v5 腰旗橄榄球战术板的小圈子统一存储版：
+5v5 腰旗橄榄球战术板的小圈子统一存储版。
 
-- 前端：纯静态 `index.html`，可直接托管在 GitHub Pages。
-- 后端：Cloudflare Worker（`worker/`），通过 GitHub Contents API 读写私有仓库中的单个 JSON 文件。
-- 鉴权：共享口令换取 HMAC 签名 Token，前端用 `Authorization: Bearer <token>` 调用。
-- 并发：`revision` 乐观锁；保存带 `baseRevision`，不一致返回 409，前端提供“拉取最新 / 先导出 JSON 再拉取 / 强制覆盖”。
+- 前端：纯静态 `index.html`，可以放在 GitHub Pages，也可以直接由 Netlify 托管。
+- 后端：`netlify/functions/api.mjs`（推荐），或可选的 Cloudflare Worker（`worker/`）。
+- 数据：私有 GitHub 仓库中的单个 JSON 文件，通过 GitHub Contents API 读写。
+- 鉴权：共享口令换取 HMAC Token，前端用 `Authorization: Bearer <token>` 调用。
+- 并发：`revision` 乐观锁 + GitHub 文件 `sha`；409 时前端提供“拉取最新 / 先导出 JSON 再拉取 / 强制覆盖”。
 
 ```
-GitHub Pages (index.html)
+浏览器（GitHub Pages 或 Netlify 静态站）
         │  Bearer Token + JSON
         ▼
-Cloudflare Worker (worker/src/index.js)
+Netlify Function  /api/*
         │  GitHub Contents API
         ▼
-私有仓库 flag-board-data / data/board.json
-        │  每次保存产生一条 commit
+私有仓库 / data/board.json
+        │  每次保存一条 commit
         ▼
 revision + updatedAt + board
 ```
 
-当前目录只包含前端和 Worker，不含任何口令、Token 或数据文件。
+为什么默认用 Netlify：`workers.dev` 和部分 Cloudflare 边缘 IP 在国内网络可能被 DNS 污染或重置，而 `netlify.app` 在这个环境可直连。Cloudflare Worker 代码仍保留，网络允许时可以切换。
 
 ---
 
-## 一、你需要人工完成的准备
+## 目录
 
-以下步骤涉及账号、密钥和控制台操作，无法由脚本代办。
+```
+index.html                    前端
+netlify.toml                  Netlify 静态站 + Functions 配置
+netlify/functions/api.mjs     Netlify Function 后端
+worker/                       可选的 Cloudflare Worker 版本
+README.md
+```
 
-### 1. 创建私有数据仓库
+---
+
+## 一、人工准备（账号与密钥）
+
+### 1. 私有数据仓库
 
 1. GitHub → New repository。
-2. 名称例如 `flag-board-data`，可见性选 **Private**。
-3. 建议勾选 **Add a README file** 或用任意初始提交创建 `main` 分支（Worker 首次写入需要分支已存在）。
-4. 不需要手动创建 `data/board.json`；第一次云端保存会自动创建 `data/board.json`，也可以手动建一个空文件。
+2. 名称例如 `hhu_flag`，可见性 **Private**。
+3. 勾选 **Add a README file**，确保有 `main` 分支的初始提交。
+4. 不需要手动创建 `data/board.json`；第一次云端保存会自动创建。
 
-### 2. 创建 Fine-grained PAT（仅数据仓库）
+### 2. Fine-grained PAT
 
 1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token。
-2. Resource owner：你的账号。
-3. Repository access：**Only select repositories**，只勾选 `flag-board-data`。
-4. Permissions → Repository permissions → **Contents: Read and write**；其他保持 No access。
-5. 生成后立即复制 `github_pat_...`，它只会显示一次。这个值就是 `GH_TOKEN`。
+2. Repository access：**Only select repositories**，只选数据仓库（如 `hhu_flag`）。
+3. Repository permissions → **Contents: Read and write**，其他保持 No access。
+4. 复制 `github_pat_...`，即 `GH_TOKEN`。
 
-### 3. 创建公开前端仓库
+### 3. Netlify 账号
 
-1. 新建一个 **Public** 仓库，例如 `flag-board-pages`。
-2. 把本项目根目录的 `index.html` 放到仓库根目录（`README.md` 可选）。
-3. Settings → Pages → Build and deployment → Source 选 **Deploy from a branch**，Branch 选 `main` / `(root)`，保存。
-4. 等待部署完成，地址形如 `https://<你的用户名>.github.io/flag-board-pages/`。
-   这个地址的 **Origin**（协议 + 域名，不含路径）后面会用于 CORS。
-
-### 4. 创建 Cloudflare Worker
-
-1. 注册/登录 Cloudflare → Compute (Workers) → Workers & Pages → Create → Worker。
-2. 可以先创建一个占位 Worker，得到 `https://<worker-name>.<你的子域>.workers.dev`。
-3. 代码和变量用下面的命令行方式配置即可，不需要在网页编辑器里粘贴大段代码。
+在 https://app.netlify.com 注册/登录即可，免费计划足够小圈子使用。
 
 ---
 
-## 二、配置并部署 Worker
+## 二、部署 Netlify（推荐）
 
-### 1. 安装依赖
+### 1. 把项目推到 GitHub
 
-需要 Node.js 20+（Wrangler 4 的要求）。
+先在 GitHub 新建一个仓库（公开或私有都可以，代码里不含密钥），例如 `flag-board-cloud`。然后：
 
-```bash
-cd worker
-npm install
+```bat
+cd /d C:\Users\ycy_b\Desktop\flag-board-cloud
+git remote add origin https://github.com/RestoneRS/flag-board-cloud.git
+git branch -M main
+git push -u origin main
 ```
 
-### 2. 修改 `worker/wrangler.toml` 的非密钥变量
+如果仓库已有 README，先 `git pull --rebase origin main` 再推。
 
-```toml
-[vars]
-GH_OWNER = "你的 GitHub 用户名"
-GH_REPO = "flag-board-data"
-GH_PATH = "data/board.json"
-GH_BRANCH = "main"
+### 2. Netlify 导入仓库
 
-# 推荐限制允许的前端 Origin（只写协议+域名，不要路径）
-ALLOWED_ORIGINS = "https://<你的用户名>.github.io"
-```
+1. Netlify → Add new site → **Import an existing project**。
+2. 选择 GitHub，授权并选中刚推送的仓库。
+3. Netlify 会读取根目录的 `netlify.toml`：
+   - Publish directory：`.`（同时托管 `index.html`）
+   - Functions directory：`netlify/functions`
+   - Build command：留空
+4. 点击 Deploy。
 
-`ALLOWED_ORIGINS` 可以留空：留空时会回显任意 Origin，仍需要有效 Bearer Token 才能读写。多人小圈子建议填上 Pages 的 Origin。
+### 3. 设置环境变量
 
-### 3. 登录 Cloudflare 并首次部署
+Netlify 站点 → Site configuration → Environment variables，添加：
 
-```bash
-npx wrangler login      # 会打开浏览器授权，成功后回到终端
-npx wrangler deploy     # 首次部署，记下输出的 https://...workers.dev
-```
+| 变量 | 值 |
+|---|---|
+| `TEAM_PASSCODE` | 小圈子共享口令（必填） |
+| `SESSION_SECRET` | 32 位以上随机字符串（必填） |
+| `GH_TOKEN` | Fine-grained PAT（必填） |
+| `GH_OWNER` | 你的 GitHub 用户名，例如 `RestoneRS` |
+| `GH_REPO` | 私有数据仓库名，例如 `hhu_flag` |
+| `GH_PATH` | `data/board.json` |
+| `GH_BRANCH` | `main` |
+| `ALLOWED_ORIGINS` | 可选，前端 Origin，逗号分隔 |
+| `SESSION_TTL_SECONDS` | 可选，默认 `604800`（7 天） |
 
-此时 Worker 代码已经上线，但还没有设置 Secrets，登录接口会报 500，这是预期现象。
-
-### 4. 设置 Secrets
-
-逐条执行下面命令。每条命令回车后会提示 `Enter a secret value:`，输入内容时终端不回显，输入完按回车：
-
-```bash
-npx wrangler secret put TEAM_PASSCODE     # 给小圈子用的共享口令
-npx wrangler secret put SESSION_SECRET    # 32 位以上随机字符串
-npx wrangler secret put GH_TOKEN          # 第 1 步的 github_pat_...
-```
-
-看到 `Success! Uploaded secret TEAM_PASSCODE` 之类即成功。
-如果提示 `Worker not found`，说明首次部署还没完成，先执行第 3 步的 `npx wrangler deploy`。
-
-`SESSION_SECRET` 可以用下面任一方式生成：
+生成 `SESSION_SECRET`：
 
 ```bash
-# macOS / Linux / Git Bash
-openssl rand -hex 32
-# 或 Node
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-可选变量：
+设置完环境变量后，触发一次重新部署：Deploys → Trigger deploy → Clear cache and deploy site。
 
-- `SESSION_TTL_SECONDS`：Token 有效期，默认 `604800`（7 天）。
-- `ALLOWED_ORIGINS`：逗号分隔的允许 Origin 列表。
+### 4. 自检
 
-### 5. 快速自检
+Netlify 会给你一个地址，例如：
 
-```bash
-curl https://flag-board-api.<你的子域>.workers.dev/api/ping
-# {"ok":true,"app":"flag-board"}
+```
+https://your-site.netlify.app
 ```
 
----
+先测：
 
-## 三、配置前端并发布到 GitHub Pages
+```text
+https://your-site.netlify.app/api/ping
+```
 
-1. 打开项目根目录的 `index.html`，找到最前面的配置脚本：
+应返回：
+
+```json
+{"ok":true,"app":"flag-board"}
+```
+
+再测登录（PowerShell）：
+
+```powershell
+curl.exe -X POST "https://your-site.netlify.app/api/login" -H "Content-Type: application/json" -d '{"password":"你的TEAM_PASSCODE"}'
+```
+
+成功会返回 `token` 和 `expiresAt`。
+
+### 5. 前端用哪个地址
+
+**方式 A：直接用 Netlify 托管的前端（最省事，推荐）**
+
+打开 `https://your-site.netlify.app/`。`index.html` 里的 `FLAG_CLOUD_API_BASE` 保持为空，请求同源 `/api/*`，由 Netlify 重写到 Function，不需要 CORS。
+
+**方式 B：前端继续放 GitHub Pages**
+
+把 `index.html` 放到 GitHub Pages 仓库，并在顶部填写：
 
 ```html
-<script>
-  window.FLAG_CLOUD_API_BASE = '';
-</script>
+window.FLAG_CLOUD_API_BASE = 'https://your-site.netlify.app';
 ```
 
-2. 填入 Worker 地址（不要以 `/` 结尾）：
-
-```html
-<script>
-  window.FLAG_CLOUD_API_BASE = 'https://flag-board-api.<你的子域>.workers.dev';
-</script>
-```
-
-3. 也可以不改文件，用 URL 参数临时覆盖：
+或者在 Pages 地址后加参数：
 
 ```
-https://<你的用户名>.github.io/flag-board-pages/?api=https://flag-board-api.<你的子域>.workers.dev
+https://restoners.github.io/<仓库>/?api=https://your-site.netlify.app
 ```
 
-优先级：URL 参数 `?api=` > `window.FLAG_CLOUD_API_BASE` > `<meta name="flag-cloud-api">` > 同源 `/api`。
+如果使用方式 B，建议把 Netlify 的 `ALLOWED_ORIGINS` 设置为：
 
-4. 把 `index.html` 提交到公开前端仓库并推送，等待 GitHub Pages 更新。
-5. 打开 Pages 地址，输入 `TEAM_PASSCODE` 设置的口令即可。
+```text
+https://restoners.github.io
+```
 
-同源场景：如果以后把前端和 API 放在同一个域名下（例如自托管 Node 服务），把 `window.FLAG_CLOUD_API_BASE` 留空即可继续使用 `/api`。
+只写 Origin，不写仓库路径，必须小写。要同时允许本地调试可写：
+
+```text
+https://restoners.github.io,http://localhost:8888
+```
+
+### 6. 本地调试
+
+```bash
+npm install -g netlify-cli
+# 或在项目根目录直接 npx netlify-cli ...
+netlify login
+netlify link       # 关联刚创建的站点
+netlify dev        # 默认 http://localhost:8888
+```
+
+`netlify dev` 会同时启动静态站和 Functions。环境变量可以先在 Netlify 站点里配置好，再用 `netlify dev` 拉取；也可以在项目根目录创建 `.env`（已加入 `.gitignore`），内容参考 `.env.example`。
+
+本地打开 `http://localhost:8888/` 即可，前端与 `/api` 同源。
 
 ---
 
-## 四、本地联调
+## 三、接口契约
 
-在 `worker/` 下：
-
-```bash
-cp .dev.vars.example .dev.vars
-# 编辑 .dev.vars，填入 TEAM_PASSCODE / SESSION_SECRET / GH_TOKEN
-npm run dev
-# 默认 http://127.0.0.1:8787
-```
-
-前端可以用 `file://` 打开（会进入本机模式，不连云端），或启动一个静态服务器，再用 `?api=http://127.0.0.1:8787` 指向本地 Worker：
-
-```bash
-# 例如
-npx serve ..        # 或任意静态服务器
-# 打开 http://localhost:3000/?api=http://127.0.0.1:8787
-```
-
-`.dev.vars` 已被 `.gitignore` 忽略，不会提交。
-
----
-
-## 五、接口契约
-
-所有接口返回 JSON；跨域响应包含 CORS 头，并处理 `OPTIONS` 预检。
+Netlify 通过 `netlify.toml` 把 `/api/*` 重写到 `/.netlify/functions/api/:splat`，所以前端仍调用 `/api/*`。
 
 | 方法/路径 | 鉴权 | 请求 | 成功响应 | 失败 |
 |---|---|---|---|---|
 | `GET /api/ping` | 否 | — | `{ok:true, app:"flag-board"}` | — |
 | `POST /api/login` | 否 | `{password}` | `{ok:true, token, expiresAt}` | `401 {error:"口令不正确"}` |
-| `GET /api/session` | 可选 | — | 未登录 `{authenticated:false, revision:null, updatedAt:null}`；已登录 `{authenticated:true, revision, updatedAt}` | — |
+| `GET /api/session` | 可选 | — | 未登录 `{authenticated:false,...}`；已登录 `{authenticated:true, revision, updatedAt}` | — |
 | `POST /api/logout` | 否 | — | `{ok:true}` | — |
-| `GET /api/board` | 是 | — | `{revision, updatedAt, board}`；文件不存在时 `{revision:0, updatedAt:null, board:null}` | `401`；`502` GitHub 错误 |
-| `PUT /api/board` | 是 | `{baseRevision, board, force?}` | `{ok:true, revision, updatedAt}` | `400` 数据非法；`401`；`409 {error, revision, updatedAt}`；`413` 超过约 900KB；`502` |
+| `GET /api/board` | 是 | — | `{revision, updatedAt, board}`；无文件时 `board:null` | `401`、`502` |
+| `PUT /api/board` | 是 | `{baseRevision, board, force?}` | `{ok:true, revision, updatedAt}` | `400`、`401`、`409`、`413`、`502`、`504` |
 
 鉴权头：
 
-```
+```text
 Authorization: Bearer <token>
 ```
 
-`PUT /api/board` 的并发规则：
+409 响应：
 
-1. 读取私有仓库当前文件的 `revision` 与 `sha`。
+```json
+{
+  "error": "版本冲突",
+  "revision": 12,
+  "updatedAt": "2026-12-07T00:00:00.000Z"
+}
+```
+
+保存规则：
+
+1. Function 读取 GitHub 当前文件的 `revision` 和 `sha`。
 2. `baseRevision === revision` 或 `force === true` 才写入。
-3. 写入时携带当前 `sha`；若 GitHub 返回 sha 冲突：
-   - 普通保存 → 返回 409（附带最新 `revision`、`updatedAt`）。
-   - `force:true` → 重新读取最新 sha 后重试，最多 3 次。
-4. 写入成功后 `revision + 1`，`updatedAt` 更新，GitHub 生成一条 commit。
+3. 写入携带当前 `sha`；GitHub sha 冲突时，普通保存返回 409，`force` 会重新读取后重试一次。
+4. 成功后 `revision + 1`，更新 `updatedAt`，GitHub 生成一条 commit。
 
-数据文件结构：
+数据文件：
 
 ```json
 {
@@ -231,60 +237,71 @@ Authorization: Bearer <token>
 }
 ```
 
-Worker 会校验 `board.version === 2`、`pages` 数量 1–10、页面 id、版式、`activePage` 等基本结构。
+后端会校验 `board.version === 2`、`pages` 1–10、页面 id、版式、`activePage`。
 
 ---
 
-## 六、前端行为
+## 四、前端行为
 
-- 首次打开：`GET /api/ping` 确认后端；有本地 Token 则 `GET /api/session` 校验，无 Token 或失效则弹口令框。
-- 登录成功：`POST /api/login` 拿到 Token，存入 `localStorage` 的 `flag-board-cloud-token`，之后所有请求自动带 `Authorization: Bearer`。
-- 读取/保存：顶部“刷新最新”“保存到云端”，状态显示 `云端 rN · 时间`。
-- 401：清除本地 Token、隐藏云端按钮、重新弹口令框。
-- 409：弹窗提供：
-  1. 先导出本地 JSON，再拉取最新；
-  2. 拉取最新（放弃未保存修改）；
-  3. 强制覆盖保存（`force:true`）。
-- 本地 `localStorage` 保存/载入、JSON 导入/导出、全部绘制与 PDF/PNG 导出保持不变。
+- 首次打开：`GET /api/ping` 确认后端；有本地 Token 则 `GET /api/session` 校验，否则弹口令框。
+- 登录成功：`POST /api/login` 拿到 Token，存入 `localStorage` 的 `flag-board-cloud-token`，之后请求自动带 `Authorization: Bearer`。
+- 顶部显示 `云端 rN · 时间`，提供“刷新最新”“保存到云端”。
+- 401：清除 Token、隐藏云端按钮、重新弹口令框。
+- 409：三选一——先导出 JSON 再拉取 / 拉取最新（放弃本地）/ 强制覆盖。
+- 本地 `localStorage` 备份、JSON 导入导出、全部绘制与 PDF/PNG 导出保持不变；单格批注保持移除。
 
 ---
 
-## 七、常见问题
+## 五、常见问题
 
-**`401 登录已失效`**
-Token 过期或 `SESSION_SECRET` 改过。重新输入口令即可。修改 `SESSION_SECRET` 会让所有已发 Token 失效。
+**`/api/ping` 返回 404**
+检查 `netlify.toml` 是否在仓库根目录、Functions 目录是否为 `netlify/functions`，以及部署日志里是否识别到 `api` 函数。
 
 **`502 GitHub 读取失败：401/403`**
-`GH_TOKEN` 无效、过期，或 Fine-grained PAT 没有该私有仓库的 Contents 读写权限。检查 repo 名、owner、分支和 PAT 的仓库选择。
+`GH_TOKEN` 无效/过期，或 Fine-grained PAT 没有 `hhu_flag` 的 Contents 读写权限。检查 owner、repo、branch、PAT 的仓库选择。
 
-**`502 GitHub 返回的文件格式异常`**
-`GH_PATH` 指向的文件超过 1MB 或不是文本；检查路径是否正确。
+**登录返回 500**
+检查 `TEAM_PASSCODE`、`SESSION_SECRET` 是否已在 Netlify 环境变量中设置，并重新部署。
 
-**首次保存失败 / 404**
-私有仓库必须至少有一个初始提交以创建 `main` 分支；或在仓库中手动创建 `data/board.json`。
+**CORS 报错（前端在 GitHub Pages）**
+把 `ALLOWED_ORIGINS` 设置为 `https://restoners.github.io`（小写、无路径），或在 URL 后用 `?api=` 临时调试。方式 A（Netlify 自己托管前端）没有跨域问题。
 
-**浏览器 CORS 报错**
-在 Worker 变量中设置 `ALLOWED_ORIGINS` 为 Pages 的 Origin（例如 `https://name.github.io`，不要带仓库路径），重新部署。
+**504 超时**
+Netlify 免费计划同步 Function 约 10 秒上限。GitHub 请求单次超时为 5 秒；网络很慢时重试即可。战术板 JSON 通常远小于限制。
 
 **409 很频繁**
-说明多人几乎同时保存；这是预期保护。先“刷新最新”核对再保存，或确认后用“强制覆盖”。
+多人几乎同时保存，属于预期保护。先刷新核对再保存，或确认后强制覆盖。
 
-**想查看/回滚历史**
-每次保存都是数据仓库的一次 commit。直接在 GitHub 的 `data/board.json` 提交历史中查看或回滚。
+**想回滚数据**
+每次保存都是数据仓库的一次 commit，直接在 GitHub 的 `data/board.json` 历史里查看或回滚。
+
+**想限制访问来源**
+设置 `ALLOWED_ORIGINS` 后重新部署。注意：如果只允许 GitHub Pages，而你又用 Netlify 托管前端同源访问，同源请求不受 CORS 限制，仍可正常使用。
 
 ---
 
-## 八、推送到 GitHub
+## 六、可选：Cloudflare Worker
 
-项目根目录已初始化为 Git 仓库并完成一次提交。你需要把它推送到自己的公开前端仓库：
+`worker/` 保留了同一套接口的实现。只有在访问网络允许 `workers.dev`/Cloudflare 时才建议使用：
 
 ```bash
-cd flag-board-cloud
-git remote add origin https://github.com/<你的用户名>/flag-board-pages.git
-git branch -M main
-git push -u origin main
+cd worker
+npm install
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put TEAM_PASSCODE
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put GH_TOKEN
 ```
 
-如果你希望 Worker 代码也单独放在一个仓库，可以复制 `worker/` 到新仓库后按同样方式推送；放在同一个公开仓库的 `worker/` 子目录也完全可行（代码中不含密钥）。
+`worker/wrangler.toml` 中配置 `GH_OWNER`/`GH_REPO`/`GH_PATH`/`GH_BRANCH`，可选 `ALLOWED_ORIGINS`。
 
-私有数据仓库 `flag-board-data` 只放 `data/board.json`，不要和前端仓库混用。
+Worker 版接口与 Netlify 版完全一致。切换时只需把前端的 `CLOUD_API_BASE` 改成 Worker 地址，或使用 `?api=`。如果 `workers.dev` 在当前网络被污染，浏览器会提示“云端接口不可达”，此时继续使用 Netlify 方案即可。
+
+---
+
+## 七、数据仓库与密钥边界
+
+- `GH_TOKEN`、`TEAM_PASSCODE`、`SESSION_SECRET` 只放在 Netlify 环境变量（或 Cloudflare Secrets）中，绝不写进前端或公开仓库。
+- 私有数据仓库只放 `data/board.json`；前端仓库可以公开。
+- Token 是无状态 HMAC，`/api/logout` 只让前端清除本地 Token；修改 `SESSION_SECRET` 会让所有已发 Token 失效。
