@@ -25,7 +25,7 @@ const DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_BOARD_BYTES = 900 * 1024;
 const MAX_LOGIN_BYTES = 64 * 1024;
 const LAYOUT_KEYS = ['large', 'small43', 'small53'];
-const GITHUB_TIMEOUT_MS = 5000;
+const GITHUB_TIMEOUT_MS = 4000; // Netlify 免费计划同步函数约 10 秒上限，留出余量
 
 class HttpError extends Error {
   constructor(status, message, extra) {
