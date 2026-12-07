@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>5v5 腰旗橄榄球战术护腕卡</title>
 <meta name="flag-cloud-api" content="">
 <style>
@@ -13,12 +13,15 @@
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; padding:0; }
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   body{
     min-height:100vh;
+    min-height:100dvh;
     background:var(--bg);
     color:var(--ink);
     font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,"Segoe UI",sans-serif;
     padding:18px 12px 40px;
+    padding:max(18px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(40px, calc(24px + env(safe-area-inset-bottom))) max(12px, env(safe-area-inset-left));
   }
   .view{
     display:flex;
@@ -83,6 +86,9 @@
     background:#fff;
     touch-action:none;
     user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;
     outline:none;
   }
   #overviewCanvas{ cursor:pointer; }
@@ -470,12 +476,13 @@
 
   @media (max-width:719px){
     .toolbar-main{
-      min-height:52px;
+      min-height:60px;
       gap:6px;
       padding:8px;
     }
     .toolbar-context{
-      min-height:52px;
+      min-height:60px;
+      max-height:64px;
       gap:6px;
       padding:8px;
     }
@@ -488,25 +495,25 @@
     .tb-btn,
     .seg-btn,
     .seg--sm .seg-btn{
-      min-width:36px;
+      min-width:44px;
       width:auto;
-      height:36px;
+      height:44px;
     }
     .tb-btn--icon,
     .seg--icons .seg-btn,
     .seg--path .seg-btn{
-      width:36px;
+      width:44px;
       padding:0;
     }
-    .seg--path .seg-btn{ min-width:36px; }
+    .seg--path .seg-btn{ min-width:44px; }
     .compact-btn{
       width:auto;
-      min-width:36px;
-      height:36px;
+      min-width:44px;
+      height:44px;
       padding:0 6px;
     }
     .style-echo{
-      height:36px;
+      height:44px;
       padding:0 8px;
     }
     .style-group--full{ display:none; }
@@ -528,7 +535,7 @@
     }
     .menu-title{ margin:6px 8px 8px; }
     .menu-item{
-      min-height:42px;
+      min-height:44px;
       font-size:14px;
     }
   }
@@ -727,6 +734,212 @@
     flex-wrap:wrap;
   }
 
+  /* 微信内：图片预览，长按保存/发送 */
+  .wechat-preview-modal{ z-index:70; }
+  .wechat-preview-dialog{
+    width:min(720px,96vw);
+    max-height:92vh;
+    display:flex;
+    flex-direction:column;
+  }
+  .wechat-preview-list{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    max-height:64vh;
+    overflow:auto;
+    padding:2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .wechat-preview-item{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .wechat-preview-item img{
+    display:block;
+    width:100%;
+    height:auto;
+    background:#fff;
+    border:1px solid #eef0f3;
+    border-radius:8px;
+    -webkit-touch-callout:default;
+    -webkit-user-select:auto;
+    user-select:auto;
+  }
+  .wechat-preview-item span{
+    font-size:11px;
+    line-height:1.4;
+    color:var(--muted);
+  }
+
+  /* ---------- 触屏 / 移动端 ---------- */
+  .drawing-hud{
+    position:fixed;
+    left:50%;
+    bottom:16px;
+    bottom:calc(16px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 6px 6px 14px;
+    border-radius:999px;
+    background:rgba(36,72,124,.96);
+    color:#fff;
+    font-size:12px;
+    line-height:1.3;
+    white-space:nowrap;
+    box-shadow:0 10px 28px rgba(20,26,38,.28);
+    z-index:45;
+  }
+  .drawing-hud button{
+    min-height:36px;
+    padding:0 14px;
+    border:0;
+    border-radius:999px;
+    background:#fff;
+    color:#24487c;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  .enter-fab{
+    position:fixed;
+    right:18px;
+    bottom:18px;
+    right:calc(18px + env(safe-area-inset-right));
+    bottom:calc(18px + env(safe-area-inset-bottom));
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:48px;
+    padding:0 20px;
+    border:0;
+    border-radius:999px;
+    background:#24487c;
+    color:#fff;
+    font-size:15px;
+    font-weight:600;
+    box-shadow:0 10px 28px rgba(20,26,38,.28);
+    z-index:40;
+    touch-action:manipulation;
+  }
+  .enter-fab:active{ background:#1d3b67; }
+  @media (hover:hover) and (pointer:fine){
+    .drawing-hud{ display:none !important; }
+    .enter-fab{ display:none !important; }
+  }
+
+  /* 触屏不保留 hover 高亮 */
+  @media (hover:none){
+    button:hover{ background:#fff; }
+    button.primary:hover{ background:#24487c; }
+    button.confirm-clear:hover{ background:#c0392b; }
+    .tb-btn:not(:disabled):hover{ background:transparent; }
+    .tb-btn--primary:not(:disabled):hover{ background:var(--tb-accent); }
+    .seg-btn:not(:disabled):hover{ background:transparent; }
+    .seg-btn.active:not(:disabled):hover{ background:var(--tb-accent); }
+    .compact-btn:hover{ background:var(--tb-surface); }
+    .menu-item:hover,
+    .menu-item--danger:hover{ background:transparent; }
+    .menu-item.confirm-clear:hover{ background:var(--tb-danger); }
+    .export-page-card:hover{ background:#fff; }
+  }
+
+  /* 移动端把云端按钮收进“更多”，避免主命令条横向溢出 */
+  @media (max-width:719px){
+    .cloud-action{ display:none !important; }
+    .user-chip{
+      max-width:104px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+  }
+  @media (min-width:720px){
+    #cloudMenuGroup{ display:none !important; }
+  }
+
+  /* 触屏设备：单格页占满可视区，画布居中最大化 */
+  @media (pointer: coarse){
+    body.editing{
+      padding:0;
+      height:100vh;
+      height:100dvh;
+      overflow:hidden;
+      overscroll-behavior:none;
+    }
+    body.editing .editor-view{
+      width:100%;
+      height:100%;
+      gap:0;
+      padding:0;
+    }
+    body.editing .editor-bar{
+      width:100%;
+      flex:none;
+      padding-top:0;
+      padding-left:0;
+      padding-right:0;
+      padding-top:env(safe-area-inset-top);
+      padding-left:env(safe-area-inset-left);
+      padding-right:env(safe-area-inset-right);
+    }
+    body.editing .command-toolbar{
+      border-radius:0;
+      border-top:0;
+      border-left:0;
+      border-right:0;
+    }
+    body.editing .editor-board{
+      width:100%;
+      flex:1 1 auto;
+      min-height:0;
+      align-items:center;
+      justify-content:center;
+      padding:8px;
+      padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+      background:transparent;
+      border-radius:0;
+      box-shadow:none;
+      overflow:hidden;
+    }
+    body.editing .editor-stage{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      height:100%;
+      min-height:0;
+    }
+    body.editing #editorCanvas{
+      border-radius:6px;
+      box-shadow:0 6px 20px rgba(31,36,48,.16);
+    }
+    body.editing .editor-hint{ display:none; }
+    .login-card input{ font-size:16px; min-height:44px; }
+    .login-card button{ font-size:15px; min-height:44px; }
+    .export-modal{ padding-bottom:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+    .hint{ font-size:11px; line-height:1.7; }
+  }
+
+  /* 窄屏进一步压缩，保证主命令条不换行 */
+  @media (max-width:359px){
+    .toolbar-main{ gap:4px; padding:6px; }
+    .toolbar-controls{ gap:4px; }
+    .tb-btn,
+    .seg-btn,
+    .seg--sm .seg-btn,
+    .compact-btn{
+      min-width:40px;
+      height:40px;
+    }
+    .tb-btn--icon,
+    .seg--icons .seg-btn,
+    .seg--path .seg-btn{ width:40px; }
+  }
+
   @media print{
     html,body{
       width:var(--print-w,180mm);
@@ -794,7 +1007,7 @@
   .login-card label{ display:flex; flex-direction:column; gap:4px; font-size:12px; color:#2a3a55; }
   .login-card input{
     font:inherit;
-    font-size:13px;
+    font-size:16px;
     padding:8px 10px;
     border:1px solid #d7dae0;
     border-radius:8px;
@@ -907,13 +1120,35 @@
                 </svg>
                 <span>导入数据（JSON）</span>
               </button>
+              <div id="cloudMenuGroup" hidden>
+                <div class="menu-sep" role="separator"></div>
+                <p class="menu-title" role="presentation">云端</p>
+                <button type="button" id="mobileRefreshBtn" class="menu-item" role="menuitem" data-menu-close title="从云端读取最新战术板">
+                  <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>
+                  </svg>
+                  <span>刷新最新</span>
+                </button>
+                <button type="button" id="mobileSaveCloudBtn" class="menu-item" role="menuitem" data-menu-close title="把当前战术板保存到云端">
+                  <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4"/><path d="M8 20v-6h8v6"/>
+                  </svg>
+                  <span>保存到云端</span>
+                </button>
+                <button type="button" id="mobileLogoutBtn" class="menu-item" role="menuitem" data-menu-close title="退出共享口令">
+                  <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/>
+                  </svg>
+                  <span>退出共享口令</span>
+                </button>
+              </div>
             </div>
           </div>
 
           <span class="user-chip" id="cloudStatus" hidden></span>
-          <button type="button" id="refreshBtn" class="tb-btn" hidden title="从云端读取最新战术板（会丢弃本机未保存修改）">刷新最新</button>
-          <button type="button" id="saveCloudBtn" class="tb-btn tb-btn--primary" hidden title="把当前战术板保存到云端（带版本校验）">保存到云端</button>
-          <button type="button" id="logoutBtn" class="tb-btn" hidden title="退出共享口令">退出</button>
+          <button type="button" id="refreshBtn" class="tb-btn cloud-action" hidden title="从云端读取最新战术板（会丢弃本机未保存修改）">刷新最新</button>
+          <button type="button" id="saveCloudBtn" class="tb-btn tb-btn--primary cloud-action" hidden title="把当前战术板保存到云端（带版本校验）">保存到云端</button>
+          <button type="button" id="logoutBtn" class="tb-btn cloud-action" hidden title="退出共享口令">退出</button>
         </div>
       </div>
 
@@ -974,8 +1209,10 @@
     <canvas id="overviewCanvas" tabindex="0"></canvas>
   </div>
 
+  <button type="button" id="enterFab" class="enter-fab" hidden>进入绘制</button>
+
   <p class="hint">
-    <b>进入单格：</b>单击选中格子，<b>双击格子</b>（触屏为快速点按两次）或按 <b>Enter</b> 进入单格绘制页；也可点“进入绘制”。右侧状态胶囊会显示当前选中的行与格。<br>
+    <b>进入单格：</b>单击选中格子，<b>双击格子</b>（触屏为快速点按两次）或按 <b>Enter</b> 进入单格绘制页；也可点“进入绘制”。触屏选中格子后，右下角会浮出大号「进入绘制」按钮。<br>
     <b>翻页：</b>用第二行的“上一页 / 下一页”切换页面；“更多”菜单里的“新增页”最多创建 10 页，“删除当前页”至少保留 1 页。新页均为默认 5×3 空白板，各页独立保存线路、球员位置与排版。<br>
     <b>排版与输出：</b>第二行的“排版”下拉可切换 18 × 10 cm（24 格，6×4）、12.5 × 7 cm（12 格，4×3）、12.5 × 7 cm（15 格，5×3）；“更多”菜单里的“导出 PDF/PNG”会列出全部战术卡缩略图，可勾选最多 3 张（护腕容量）；“打印预览”按当前页输出，四周至少保留 3 mm 安全边。<br>
     <b>保存与清空：</b>“更多”菜单里的“保存”或 <b>Ctrl+S</b> 将全部页面写入本机浏览器存储，“载入”可随时恢复；“清空本格”需再点一次确认，“清空本页”会清空当前页全部格子。<br>
@@ -993,6 +1230,17 @@
       <button id="exportCancelBtn">取消</button>
       <button id="exportPdfConfirmBtn" class="primary">导出 PDF</button>
       <button id="exportPngConfirmBtn">导出 PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="export-modal wechat-preview-modal" id="wechatPreviewModal">
+  <div class="export-dialog wechat-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="wechatPreviewTitle">
+    <h3 id="wechatPreviewTitle">长按图片保存或发送</h3>
+    <p class="export-hint" id="wechatPreviewHint">微信内不能直接下载文件。长按下方图片 →「保存图片」或「发送给朋友」。</p>
+    <div class="wechat-preview-list" id="wechatPreviewList"></div>
+    <div class="export-actions">
+      <button type="button" id="wechatPreviewCloseBtn" class="primary">关闭</button>
     </div>
   </div>
 </div>
@@ -1280,9 +1528,14 @@
     </div>
   </div>
 
+  <div class="drawing-hud" id="drawingHud" hidden>
+    <span>绘制中 · 点框外结束</span>
+    <button type="button" id="finishDrawBtn">完成</button>
+  </div>
+
   <p class="hint editor-hint">
     <b>模式：</b>「<b>移动球员</b>」(M) 拖动球员图标布阵；光标纵向距起球线 2px 内时，球员图标纵向吸附到线上，横向仍可自由移动；「<b>画路线</b>」(R) 用于画线，两个模式互斥、当前模式高亮。<br>
-    <b>画线：</b>子模式「<b>直线</b>」单击无线路球员图标开始 → 单击落点添加转折点 → <b>右键或 Esc</b> 结束；「<b>曲线</b>」在无线路球员图标上<b>按住拖动</b>，抬起后自动生成平滑曲线。<br>
+    <b>画线：</b>子模式「<b>直线</b>」单击无线路球员图标开始 → 单击落点添加转折点 → <b>右键或 Esc</b> 结束；触屏可<b>点画框外空白</b>或底部「完成」结束；「<b>曲线</b>」在无线路球员图标上<b>按住拖动</b>，抬起后自动生成平滑曲线。<br>
     <b>样式：</b>「<b>末端</b>」箭头 / 短横线 / 圆点 ×「<b>线型</b>」实线 / 虚线 / 锯齿 可自由组合；未选线路时胶囊显示新建默认，单击已有线路后显示<b>编辑中 · 第 N 条</b>，点击空白处取消选中并恢复新建默认。清空本格收在「更多」菜单，需再点一次确认。<br>
     <b>转折点：</b>单击图标或线路显示转折点；<b>左键单击转折点继续绘制</b>（拖动可移动转折点），右键退出绘制；点击空白处收起转折点。曲线显示控制点，拖动即可调整弧度。路线起点随对应球员图标移动，不在转折点列表中单独拖拽。<br>
     <b>撤销 / 回滚：</b><b>↶ / Ctrl+Z</b> 撤销最近创建的转折点，<b>↷ / Ctrl+Shift+Z</b> 回滚；选中线路时只作用于该线路，未选中时按全部转折点创建顺序处理；未画线时按 <b>Esc</b> 或返回按钮回到 24 格页面。
@@ -1320,6 +1573,7 @@
   const CELL_H = 23.5;  // 单格设计高度
   const OVERVIEW_RES = 24;        // 总览画布分辨率 px/mm（18cm 宽约 4320px，导出 PNG 约 610dpi）
   const EDITOR_RES = 36;          // 单格页分辨率 px/mm
+  let editorRes = EDITOR_RES;     // 实际背板分辨率，按屏幕 DPR 提升
 
   /* 单格阵型（图标为原尺寸的 70%） */
   const BASE_Y = CELL_H * 2 / 3;   // 起球线从底部起 1/3（即距顶部 2/3）
@@ -1385,7 +1639,11 @@
   editorCanvas.width = Math.round(CELL_W * EDITOR_RES);
   editorCanvas.height = Math.round(CELL_H * EDITOR_RES);
 
+  const editorView = document.getElementById('editorView');
   const editorTitle = document.getElementById('editorTitle');
+  const enterFab = document.getElementById('enterFab');
+  const drawingHud = document.getElementById('drawingHud');
+  const finishDrawBtn = document.getElementById('finishDrawBtn');
   const openEditorBtn = document.getElementById('openEditorBtn');
   const backBtn = document.getElementById('backBtn');
   const undoTurnBtn = document.getElementById('undoTurnBtn');
@@ -1445,6 +1703,10 @@
   const exportCancelBtn = document.getElementById('exportCancelBtn');
   const exportPdfConfirmBtn = document.getElementById('exportPdfConfirmBtn');
   const exportPngConfirmBtn = document.getElementById('exportPngConfirmBtn');
+  const wechatPreviewModal = document.getElementById('wechatPreviewModal');
+  const wechatPreviewList = document.getElementById('wechatPreviewList');
+  const wechatPreviewHint = document.getElementById('wechatPreviewHint');
+  const wechatPreviewCloseBtn = document.getElementById('wechatPreviewCloseBtn');
   const exportDataBtn = document.getElementById('exportDataBtn');
   const importDataBtn = document.getElementById('importDataBtn');
   const importDataInput = document.getElementById('importDataInput');
@@ -1452,6 +1714,10 @@
   const saveCloudBtn = document.getElementById('saveCloudBtn');
   const logoutBtn = document.getElementById('logoutBtn');
   const cloudStatus = document.getElementById('cloudStatus');
+  const cloudMenuGroup = document.getElementById('cloudMenuGroup');
+  const mobileRefreshBtn = document.getElementById('mobileRefreshBtn');
+  const mobileSaveCloudBtn = document.getElementById('mobileSaveCloudBtn');
+  const mobileLogoutBtn = document.getElementById('mobileLogoutBtn');
   const authOverlay = document.getElementById('authOverlay');
   const authForm = document.getElementById('authForm');
   const authPassword = document.getElementById('authPassword');
@@ -1499,6 +1765,8 @@
   let strokeLineStyle = 'solid';
   let toastTimer = null;
   let lastTap = { time: 0, x: 0, y: 0, cellKey: '' };
+  let wechatHintShown = false;
+  let wechatPreviewOpen = false;
 
   /* ================= 工具函数 ================= */
   const keyOf = (r, c) => r + ',' + c;
@@ -1532,6 +1800,16 @@
     layoutToast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => layoutToast.classList.remove('show'), 3000);
+  }
+
+  function isWeChatBrowser() {
+    return /MicroMessenger/i.test(navigator.userAgent);
+  }
+
+  function warnWeChatExport() {
+    if (!isWeChatBrowser() || wechatHintShown) return;
+    wechatHintShown = true;
+    alert('微信内不能直接下载 JSON 数据文件。\n\n请点右上角 ··· → 在浏览器打开后再导出。');
   }
 
   function updateOverviewCanvasSize() {
@@ -1794,6 +2072,7 @@
     const canRedo = !!state.editing && findRedoIndex() >= 0;
     undoTurnBtn.disabled = !canUndo;
     redoTurnBtn.disabled = !canRedo;
+    if (drawingHud) drawingHud.hidden = !state.drawing;
     syncStylePanel();
   }
 
@@ -2178,10 +2457,28 @@
       g.fill();
 
       g.fillStyle = '#ffffff';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = 'bold ' + ICON_FONT + 'px Arial, Helvetica, sans-serif';
-      g.fillText(k, p.x, p.y + 0.05);
+      const glyphFont = 'bold ' + ICON_FONT + 'px Arial, Helvetica, sans-serif';
+      // 小字号下 measureText 会取整；用 100px 探针测量再按比例换算。
+      // 同时按字形墨迹框居中，避免 iOS Safari 的 middle 基准偏移。
+      g.font = 'bold 100px Arial, Helvetica, sans-serif';
+      const metrics = g.measureText(k);
+      const asc = metrics.actualBoundingBoxAscent;
+      const desc = metrics.actualBoundingBoxDescent;
+      const left = metrics.actualBoundingBoxLeft;
+      const right = metrics.actualBoundingBoxRight;
+      if (typeof asc === 'number' && typeof desc === 'number' &&
+          typeof left === 'number' && typeof right === 'number') {
+        const f = ICON_FONT / 100;
+        g.font = glyphFont;
+        g.textAlign = 'left';
+        g.textBaseline = 'alphabetic';
+        g.fillText(k, p.x - (right - left) / 2 * f, p.y + (asc - desc) / 2 * f);
+      } else {
+        g.font = glyphFont;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(k, p.x, p.y);
+      }
     }
   }
 
@@ -2475,12 +2772,53 @@
   }
 
   /* ================= 单格页绘制 ================= */
+  function isCoarsePointer() {
+    return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  }
+
+  // 屏幕 DPR 越高，背板越大；只增不减，避免每帧重设画布
+  function ensureEditorBacking() {
+    const rect = editorCanvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const target = Math.max(
+      Math.round(CELL_W * EDITOR_RES),
+      Math.round(rect.width * dpr)
+    );
+    if (target <= editorCanvas.width) return;
+    editorCanvas.width = target;
+    editorCanvas.height = Math.round(target * CELL_H / CELL_W);
+    editorRes = target / CELL_W;
+  }
+
+  // 触屏设备上让单格画布填满可用空间，同时保持 29:23.5 比例
+  function fitEditorCanvas() {
+    if (!state.editing || !isCoarsePointer()) return;
+    const board = editorCanvas.closest('.editor-board');
+    if (!board) return;
+    const cs = getComputedStyle(board);
+    const availW = board.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const availH = board.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    if (availW <= 0 || availH <= 0) return;
+    const aspect = CELL_W / CELL_H;
+    let w = availW;
+    let h = w / aspect;
+    if (h > availH) {
+      h = availH;
+      w = h * aspect;
+    }
+    editorCanvas.style.width = Math.floor(w) + 'px';
+    editorCanvas.style.height = Math.floor(h) + 'px';
+    ensureEditorBacking();
+  }
+
   function drawEditor() {
     if (!state.editing) return;
+    ensureEditorBacking();
     const g = ectx;
     const cell = state.editing;
 
-    g.setTransform(EDITOR_RES, 0, 0, EDITOR_RES, 0, 0);
+    g.setTransform(editorRes, 0, 0, editorRes, 0, 0);
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, CELL_W, CELL_H);
 
@@ -2654,6 +2992,7 @@
   function updateSelectionUI() {
     const hasSel = !!state.selected;
     openEditorBtn.disabled = !hasSel;
+    if (enterFab) enterFab.hidden = !hasSel;
 
     const r = hasSel ? state.selected.r + 1 : 0;
     const c = hasSel ? state.selected.c + 1 : 0;
@@ -2681,7 +3020,7 @@
   }
 
   function openEditor(cell) {
-    if (!cell) return;
+    if (!cell || state.editing) return;
     if (state.drawing) finishDrawing(true);
     if (strokePoints) cancelStroke();
     state.dragNode = null;
@@ -2701,7 +3040,11 @@
     closeAllMenus();
     resetClearConfirms();
     drawAll();
-    requestAnimationFrame(() => editorCanvas.focus());
+    requestAnimationFrame(() => {
+      fitEditorCanvas();
+      drawEditor();
+      editorCanvas.focus({ preventScroll: true });
+    });
   }
 
   function closeEditor() {
@@ -2724,6 +3067,17 @@
     requestAnimationFrame(() => overviewCanvas.focus());
   }
 
+  function handleEditorViewportChange() {
+    if (!state.editing) return;
+    fitEditorCanvas();
+    drawEditor();
+  }
+  window.addEventListener('resize', handleEditorViewportChange);
+  window.addEventListener('orientationchange', () => setTimeout(handleEditorViewportChange, 150));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', handleEditorViewportChange);
+  }
+
   /* ================= 总览交互 ================= */
   function overviewCellFromEvent(ev) {
     const p = toOverviewMM(ev);
@@ -2736,14 +3090,14 @@
     const cell = overviewCellFromEvent(ev);
     if (!cell) return;
 
-    // 触屏双击兜底：300ms 内同格再次按下且位移 <5px 视为双击进格（桌面仍用 dblclick）
+    // 触屏双击兜底：350ms 内同格再次按下且位移 <10px 视为双击进格（桌面仍用 dblclick）
     if (ev.pointerType !== 'mouse') {
       const now = performance.now();
       const cellKey = cell.r + ',' + cell.c;
       const isDoubleTap =
-        now - lastTap.time < 300 &&
+        now - lastTap.time < 350 &&
         cellKey === lastTap.cellKey &&
-        Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 5;
+        Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 10;
       if (isDoubleTap) {
         lastTap.time = 0;
         openEditor(cell);
@@ -3032,8 +3386,38 @@
     drawAll();
   });
 
+  // 点单格画框外任意空白结束绘制（移动端右键替代）
+  editorView.addEventListener('pointerdown', ev => {
+    if (!state.editing) return;
+    const t = ev.target;
+    if (t && t.closest &&
+        t.closest('canvas, button, input, select, textarea, a, .popover-menu, .export-modal')) return;
+    if (state.drawing) {
+      finishDrawing(true);
+      drawAll();
+      updateTurnButtons();
+      return;
+    }
+    if (state.selectedRoute) {
+      state.selectedRoute = null;
+      updateTurnButtons();
+      drawEditor();
+    }
+  });
+
+  finishDrawBtn.addEventListener('click', () => {
+    if (!state.drawing) return;
+    finishDrawing(true);
+    drawAll();
+    updateTurnButtons();
+  });
+
   /* ================= 键盘 ================= */
   window.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && wechatPreviewOpen) {
+      closeWeChatPreview();
+      return;
+    }
     if (ev.key === 'Escape' && exportModalOpen) {
       closeExportModal();
       return;
@@ -3633,6 +4017,7 @@
   }
 
   function exportBoardData() {
+    warnWeChatExport();
     const payload = currentBoardPayload();
     const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     downloadBlob(
@@ -3748,6 +4133,7 @@
     refreshBtn.hidden = !show;
     saveCloudBtn.hidden = !show;
     logoutBtn.hidden = !show;
+    if (cloudMenuGroup) cloudMenuGroup.hidden = !show;
     if (!show) {
       cloudStatus.textContent = '';
       return;
@@ -4386,6 +4772,10 @@
   }
 
   function exportPDF(indices) {
+    if (isWeChatBrowser()) {
+      showWeChatPreview(buildPNGOutputs(indices), 'pdf');
+      return;
+    }
     const pagesToExport = indices && indices.length ? indices : [activePage];
     const specs = buildPageSpecs(pagesToExport);
     drawAll();
@@ -4403,8 +4793,8 @@
     downloadBlob(buildPDFBlob(specs), filename);
   }
 
-  // 三张卡合版 PNG：一张 A4 画布
-  function exportA4PNG(indices) {
+  // 三张卡合版 PNG：返回单张 A4 图
+  function buildA4PNGDataUrl(indices) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(A4_W * A4_PNG_RES);
     canvas.height = Math.round(A4_H * A4_PNG_RES);
@@ -4431,46 +4821,85 @@
       });
     });
     drawAll();
-
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = '24格战术卡_A4三张.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    return canvas.toDataURL('image/png');
   }
 
-  function exportPNG(indices) {
+  // 生成 PNG 数据（不触发下载），供下载或微信内长按保存
+  function buildPNGOutputs(indices) {
     const pagesToExport = indices && indices.length ? indices : [activePage];
     if (pagesToExport.length === EXPORT_MAX_PAGES) {
-      exportA4PNG(pagesToExport);
-      return;
+      return [{
+        dataUrl: buildA4PNGDataUrl(pagesToExport),
+        filename: '24格战术卡_A4三张.png',
+        label: 'A4 三张合版'
+      }];
     }
     const outputs = pagesToExport.map(pageIndex => withPageData(pageIndex, () => {
       const prevPrinting = isPrinting;
       isPrinting = true;
       drawOverview();
       try {
+        const L = activeLayout();
         return {
           dataUrl: overviewCanvas.toDataURL('image/png'),
-          short: activeLayout().short,
-          pageNo: pageIndex + 1
+          filename: pagesToExport.length === 1
+            ? '24格战术卡_' + L.short + '.png'
+            : '24格战术卡_第' + (pageIndex + 1) + '页_' + L.short + '.png',
+          label: '第 ' + (pageIndex + 1) + ' 页 · ' + L.label
         };
       } finally {
         isPrinting = prevPrinting;
       }
     }));
     drawAll();
+    return outputs;
+  }
+
+  function downloadDataUrl(dataUrl, filename) {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function exportPNG(indices) {
+    const outputs = buildPNGOutputs(indices);
+    if (isWeChatBrowser()) {
+      showWeChatPreview(outputs, 'png');
+      return;
+    }
+    outputs.forEach(o => downloadDataUrl(o.dataUrl, o.filename));
+  }
+
+  function showWeChatPreview(outputs, kind) {
+    if (!wechatPreviewModal || !wechatPreviewList) return;
+    wechatPreviewList.innerHTML = '';
     outputs.forEach(o => {
-      const a = document.createElement('a');
-      a.href = o.dataUrl;
-      a.download = outputs.length === 1
-        ? '24格战术卡_' + o.short + '.png'
-        : '24格战术卡_第' + o.pageNo + '页_' + o.short + '.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const item = document.createElement('div');
+      item.className = 'wechat-preview-item';
+      const img = document.createElement('img');
+      img.src = o.dataUrl;
+      img.alt = o.label;
+      const cap = document.createElement('span');
+      cap.textContent = o.label + ' · ' + o.filename;
+      item.appendChild(img);
+      item.appendChild(cap);
+      wechatPreviewList.appendChild(item);
     });
+    wechatPreviewHint.textContent = (kind === 'pdf'
+      ? '微信内以图片导出；需要 PDF 文件请点右上角 ··· → 在浏览器打开后再导出。'
+      : '微信内不能直接下载文件。') + ' 长按下方图片 →「保存图片」或「发送给朋友」。';
+    wechatPreviewOpen = true;
+    wechatPreviewModal.classList.add('open');
+  }
+
+  function closeWeChatPreview() {
+    if (!wechatPreviewOpen) return;
+    wechatPreviewOpen = false;
+    wechatPreviewModal.classList.remove('open');
+    wechatPreviewList.innerHTML = '';
   }
 
   /* ================= 多页导出选择弹窗 ================= */
@@ -4486,6 +4915,11 @@
   }
 
   const EXPORT_HINT_DEFAULT = '护腕最多容纳 3 张；选满 3 张时自动排成一张 A4（纵向 3 条，便于裁剪），1–2 张按原方式导出。';
+
+  function defaultExportHint() {
+    return EXPORT_HINT_DEFAULT +
+      (isWeChatBrowser() ? ' 微信内将以图片预览，长按图片可保存或发送。' : '');
+  }
 
   // 为全部战术卡生成缩略图（不影响当前页数据）
   function buildPageThumbnails() {
@@ -4536,7 +4970,7 @@
           updateExportHint('最多同时导出 3 页（护腕容量）。', true);
           return;
         }
-        updateExportHint(EXPORT_HINT_DEFAULT, false);
+        updateExportHint(defaultExportHint(), false);
       });
       head.appendChild(cb);
       head.appendChild(document.createTextNode('第 ' + (i + 1) + ' 页'));
@@ -4555,7 +4989,7 @@
       card.appendChild(meta);
       exportPageList.appendChild(card);
     });
-    updateExportHint(EXPORT_HINT_DEFAULT, false);
+    updateExportHint(defaultExportHint(), false);
     exportModal.classList.add('open');
     exportModalOpen = true;
   }
@@ -4653,6 +5087,9 @@
   refreshBtn.addEventListener('click', refreshFromCloud);
   saveCloudBtn.addEventListener('click', () => saveBoardToCloud(false));
   logoutBtn.addEventListener('click', doLogout);
+  mobileRefreshBtn.addEventListener('click', refreshFromCloud);
+  mobileSaveCloudBtn.addEventListener('click', () => saveBoardToCloud(false));
+  mobileLogoutBtn.addEventListener('click', doLogout);
   authForm.addEventListener('submit', doLogin);
 
   conflictCancelBtn.addEventListener('click', closeConflictModal);
@@ -4683,8 +5120,16 @@
   exportModal.addEventListener('click', ev => {
     if (ev.target === exportModal) closeExportModal();
   });
+  wechatPreviewCloseBtn.addEventListener('click', closeWeChatPreview);
+  wechatPreviewModal.addEventListener('click', ev => {
+    if (ev.target === wechatPreviewModal) closeWeChatPreview();
+  });
 
   openEditorBtn.addEventListener('click', () => {
+    if (state.selected) openEditor(state.selected);
+  });
+
+  enterFab.addEventListener('click', () => {
     if (state.selected) openEditor(state.selected);
   });
 
