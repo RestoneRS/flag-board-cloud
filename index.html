@@ -289,6 +289,22 @@
   }
   .history-group{ display:flex; align-items:center; gap:4px; }
   .more-wrap{ position:relative; display:flex; }
+  .editor-mode-cluster{ display:flex; align-items:center; gap:var(--tb-gap); flex:none; }
+  .editor-style-cluster{ display:flex; align-items:center; justify-content:center; gap:var(--tb-gap); flex:1 1 auto; min-width:0; }
+  .draw-hint{
+    display:none;
+    align-items:center;
+    gap:6px;
+    margin-top:4px;
+    padding:3px 8px;
+    border-radius:999px;
+    background:var(--tb-accent-soft);
+    color:var(--tb-accent);
+    font-size:11px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .draw-hint-dot{ width:6px; height:6px; border-radius:50%; background:var(--tb-accent); flex:none; }
 
   .toolbar-context{
     display:flex;
@@ -366,29 +382,6 @@
   .compact-chevron{ --od-icon-size:12px; color:var(--tb-muted); }
   .compact-label{ display:inline; }
 
-  .style-echo{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    height:var(--tb-style-h);
-    padding:0 8px;
-    margin-left:auto;
-    border:1px solid var(--tb-border);
-    border-radius:999px;
-    background:var(--tb-surface);
-    color:var(--tb-ink);
-    font-size:12px;
-    line-height:1;
-    white-space:nowrap;
-    flex:none;
-    transition:border-color var(--tb-motion) ease;
-  }
-  .style-echo.is-editing{ background:#fff; }
-  .echo-marks{ display:inline-flex; align-items:center; gap:2px; }
-  .echo-end,
-  .echo-line{ display:inline-flex; --od-icon-size:15px; }
-  .echo-text--short{ display:none; }
-
   .popover-menu{
     position:absolute;
     top:calc(100% + 6px);
@@ -464,9 +457,7 @@
   }
   .compact-option[aria-checked="true"] .menu-check{ display:block; }
 
-  .compact-icon > svg,
-  .echo-end > svg,
-  .echo-line > svg{ display:none; }
+  .compact-icon > svg{ display:none; }
   [data-value="arrow"] > .i-arrow,
   [data-value="bar"] > .i-bar,
   [data-value="dot"] > .i-dot,
@@ -512,14 +503,8 @@
       height:44px;
       padding:0 6px;
     }
-    .style-echo{
-      height:44px;
-      padding:0 8px;
-    }
     .style-group--full{ display:none; }
     .style-group--compact{ display:block; }
-    .echo-text--full{ display:none; }
-    .echo-text--short{ display:inline; }
     .popover-menu,
     .popover-menu--compact{
       position:fixed;
@@ -538,14 +523,54 @@
       min-height:44px;
       font-size:14px;
     }
+    .editor-heading{ text-align:center; }
+    .draw-hint{ display:inline-flex; }
+    .editor-style-cluster{ gap:4px; justify-content:center; }
+    .editor-style-cluster .ctx-divider{ display:none; }
+    .editor-mode-cluster{ gap:4px; margin-left:auto; }
+    .editor-mode-cluster .toolbar-divider{ display:none; }
+    .editor-more-divider{ display:none; }
+    .toolbar-context.is-collapsed{
+      max-height:none;
+      min-height:52px;
+      padding:8px;
+      opacity:1;
+      pointer-events:auto;
+      border-top-width:1px;
+    }
+    .toolbar-context.styles-hidden .editor-style-cluster{ display:none; }
   }
   @media (max-width:479px){
     .compact-label{ display:none; }
+    .editor-style-cluster .seg--path .seg-btn,
+    .editor-mode-cluster .seg-btn,
+    .editor-mode-cluster .history-group .tb-btn{
+      width:36px;
+      min-width:36px;
+      height:36px;
+    }
+    .editor-style-cluster .compact-btn{
+      width:auto;
+      min-width:36px;
+      height:36px;
+      padding:0 4px;
+    }
   }
-  @media (max-width:359px){
-    .echo-text--short{ display:none; }
-    .style-echo{ padding-inline:6px; }
+  @media (max-width:371px){
     .toolbar-context{ gap:4px; }
+    .editor-style-cluster .seg--path .seg-btn,
+    .editor-mode-cluster .seg-btn,
+    .editor-mode-cluster .history-group .tb-btn{
+      width:36px;
+      min-width:36px;
+      height:36px;
+    }
+    .editor-style-cluster .compact-btn{
+      width:auto;
+      min-width:36px;
+      height:36px;
+      padding:0 3px;
+    }
   }
   @keyframes tb-sheet-in{
     from{ opacity:0; transform:translateY(8px); }
@@ -556,7 +581,6 @@
     .tb-btn,
     .seg-btn,
     .compact-btn,
-    .style-echo,
     .popover-menu{
       transition:none !important;
       animation:none !important;
@@ -576,9 +600,20 @@
   .overview-bar{
     width:min(1080px,100%);
   }
+  .overview-heading-row{
+    display:grid;
+    grid-template-columns:1fr 2fr 1fr;
+    align-items:center;
+    gap:8px;
+    min-height:52px;
+    padding:8px;
+    text-align:center;
+  }
+  .overview-heading-row > .toolbar-controls{ display:none; }
   .overview-heading{
-    flex:1 1 auto;
+    grid-column:2;
     min-width:0;
+    text-align:center;
   }
   .overview-heading h1{
     margin:0;
@@ -597,6 +632,21 @@
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
+  }
+  .overview-version-slot{
+    grid-column:3;
+    justify-self:end;
+    min-width:0;
+    max-width:100%;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .overview-version-slot .overview-version{
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:11px;
   }
   .overview-context{
     overflow:visible;
@@ -623,11 +673,12 @@
     flex:none;
   }
   .layout-wrap .compact-btn > .od-icon:first-child{ --od-icon-size:16px; }
-  .overview-status .od-icon{ --od-icon-size:15px; }
-  .overview-status.is-editing{
-    border-color:var(--tb-accent);
-    background:var(--tb-accent-soft);
-    color:var(--tb-accent);
+  .overview-actions{
+    display:flex;
+    align-items:center;
+    gap:var(--tb-gap);
+    margin-left:auto;
+    flex:none;
   }
   .tb-btn--primary{
     background:var(--tb-accent);
@@ -648,16 +699,50 @@
     opacity:1;
   }
   @media (max-width:719px){
-    .overview-heading .sub{ display:none; }
-    .overview-heading h1{ font-size:14px; }
+    .overview-heading h1{ font-size:13px; }
+    .overview-heading .sub{
+      font-size:10px;
+      white-space:normal;
+      display:-webkit-box;
+      -webkit-line-clamp:2;
+      -webkit-box-orient:vertical;
+    }
+    .overview-version-slot .overview-version{ font-size:10px; }
+    .overview-actions{ gap:6px; }
+    .tb-label--cloud{ display:none; }
     .page-indicator{ min-width:36px; padding:0; font-size:11px; }
+  }
+  @media (max-width:479px){
+    .tb-label--enter{ display:none; }
+    .overview-heading-row{
+      gap:4px;
+      padding:6px 8px;
+    }
+    .overview-heading h1{ font-size:12px; }
+    .overview-heading .sub{ font-size:10px; }
+    .overview-actions{ gap:4px; }
+    .overview-context{ gap:4px; }
+    .overview-context .tb-btn,
+    .overview-context .compact-btn{ height:36px; min-height:36px; }
+    .overview-context .tb-btn--icon{ width:36px; min-width:36px; }
+    .overview-context .compact-btn{ padding:0 5px; }
+    .page-indicator{ min-width:28px; padding:0; font-size:10px; }
+    .overview-actions .tb-btn{
+      width:36px;
+      min-width:36px;
+      height:36px;
+      padding:0;
+    }
   }
   @media (max-width:379px){
     .overview-context{ gap:4px; }
   }
-  @media (max-width:359px){
-    .overview-status .echo-text{ display:none; }
-    .page-indicator{ min-width:30px; }
+  @media (max-width:371px){
+    .overview-heading h1{ font-size:11px; }
+    .overview-heading .sub{ font-size:9px; }
+    .page-indicator{ display:none; }
+    .overview-context .compact-btn{ height:36px; min-height:36px; padding:0 3px; }
+    .overview-actions .tb-btn{ width:36px; min-width:36px; height:36px; }
   }
 
   /* ---------- 多页导出选择 ---------- */
@@ -780,31 +865,23 @@
     bottom:16px;
     bottom:calc(16px + env(safe-area-inset-bottom));
     transform:translateX(-50%);
-    display:flex;
-    align-items:center;
-    gap:8px;
-    padding:6px 6px 6px 14px;
-    border-radius:999px;
-    background:rgba(36,72,124,.96);
-    color:#fff;
-    font-size:12px;
-    line-height:1.3;
-    white-space:nowrap;
-    box-shadow:0 10px 28px rgba(20,26,38,.28);
     z-index:45;
   }
   .drawing-hud button{
-    min-height:36px;
-    padding:0 14px;
+    min-height:48px;
+    padding:0 22px;
     border:0;
     border-radius:999px;
-    background:#fff;
-    color:#24487c;
-    font-size:13px;
+    background:#24487c;
+    color:#fff;
+    font-size:15px;
     font-weight:600;
+    white-space:nowrap;
+    box-shadow:0 10px 28px rgba(20,26,38,.28);
     cursor:pointer;
     touch-action:manipulation;
   }
+  .drawing-hud button:active{ background:#1d3b67; }
   .enter-fab{
     position:fixed;
     right:18px;
@@ -863,6 +940,7 @@
 
   /* 触屏设备：单格页占满可视区，画布居中最大化 */
   @media (pointer: coarse){
+    .draw-hint{ display:inline-flex; }
     body.editing{
       padding:0;
       height:100vh;
@@ -988,7 +1066,9 @@
     display:none;
     align-items:center;
     justify-content:center;
-    background:rgba(20,26,38,.55);
+    background:rgba(241,244,248,.86);
+    -webkit-backdrop-filter:blur(24px) saturate(1.08);
+    backdrop-filter:blur(24px) saturate(1.08);
     padding:16px;
   }
   .login-overlay.open{ display:flex; }
@@ -1032,19 +1112,22 @@
 <main class="view overview-view" id="overviewView">
   <div class="overview-bar">
     <div class="command-toolbar">
-      <div class="toolbar-main" role="toolbar" aria-label="战术板主工具条">
+      <div class="toolbar-main overview-heading-row">
         <div class="overview-heading">
           <h1 title="5v5 腰旗橄榄球战术护腕卡">5v5 腰旗橄榄球战术护腕卡</h1>
-          <p class="sub" id="pageSub">12.5 × 7 cm · 15 格 · 白底打印版</p>
+          <p class="sub" id="pageSub">12.5 × 7 cm</p>
         </div>
+        <span class="overview-version-slot">
+          <span class="user-chip overview-version" id="cloudStatus" hidden></span>
+        </span>
 
-        <div class="toolbar-controls">
+        <div class="toolbar-controls" id="overviewToolbarControls">
           <button type="button" id="openEditorBtn" class="tb-btn tb-btn--primary" disabled title="进入选中格子的单格绘制页" aria-label="进入绘制">
             <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="m4 20 4.2-1 9.6-9.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20Z"/>
               <path d="m12.8 6.4 3 3"/>
             </svg>
-            <span>进入绘制</span>
+            <span class="tb-label tb-label--enter">进入绘制</span>
           </button>
 
           <div class="more-wrap">
@@ -1145,14 +1228,27 @@
             </div>
           </div>
 
-          <span class="user-chip" id="cloudStatus" hidden></span>
-          <button type="button" id="refreshBtn" class="tb-btn cloud-action" hidden title="从云端读取最新战术板（会丢弃本机未保存修改）">刷新最新</button>
-          <button type="button" id="saveCloudBtn" class="tb-btn tb-btn--primary cloud-action" hidden title="把当前战术板保存到云端（带版本校验）">保存到云端</button>
-          <button type="button" id="logoutBtn" class="tb-btn cloud-action" hidden title="退出共享口令">退出</button>
+          <button type="button" id="refreshBtn" class="tb-btn tb-btn--icon cloud-action" hidden title="刷新最新（会丢弃本机未保存修改）" aria-label="刷新最新">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v7h-7"/>
+            </svg>
+          </button>
+          <button type="button" id="saveCloudBtn" class="tb-btn tb-btn--primary cloud-action" hidden title="把当前战术板保存到云端（带版本校验）">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 18a4 4 0 0 1-.6-8A5.5 5.5 0 0 1 17 8.5 3.5 3.5 0 0 1 19 18"/>
+              <path d="M12 11v8"/><path d="m9 15 3-3 3 3"/>
+            </svg>
+            <span class="tb-label tb-label--cloud">保存到云端</span>
+          </button>
+          <button type="button" id="logoutBtn" class="tb-btn tb-btn--icon cloud-action" hidden title="退出共享口令" aria-label="退出共享口令">
+            <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/>
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div class="toolbar-context overview-context" role="toolbar" aria-label="页面与排版">
+      <div class="toolbar-context overview-context" id="overviewContext" role="toolbar" aria-label="页面与操作">
         <div class="page-group" role="group" aria-label="翻页">
           <button type="button" id="prevPageBtn" class="tb-btn tb-btn--icon" disabled title="上一页" aria-label="上一页">
             <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
@@ -1193,14 +1289,6 @@
           </div>
         </div>
 
-        <div class="style-echo overview-status" id="selectionEcho" role="status" aria-live="polite" aria-atomic="true" title="单击画布中的格子以选中">
-          <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>
-            <circle cx="12" cy="12" r="2.2"/>
-          </svg>
-          <span class="echo-text echo-text--full" id="selectionEchoText">未选择格子</span>
-          <span class="echo-text echo-text--short" id="selectionEchoTextShort">未选择</span>
-        </div>
       </div>
     </div>
   </div>
@@ -1212,11 +1300,11 @@
   <button type="button" id="enterFab" class="enter-fab" hidden>进入绘制</button>
 
   <p class="hint">
-    <b>进入单格：</b>单击选中格子，<b>双击格子</b>（触屏为快速点按两次）或按 <b>Enter</b> 进入单格绘制页；也可点“进入绘制”。触屏选中格子后，右下角会浮出大号「进入绘制」按钮。<br>
+    <b>进入单格：</b>单击选中格子，<b>双击格子</b>（触屏为快速点按两次）或按 <b>Enter</b> 进入单格绘制页；也可点第二行的“进入绘制”。触屏选中格子后，右下角会浮出大号「进入绘制」按钮。<br>
     <b>翻页：</b>用第二行的“上一页 / 下一页”切换页面；“更多”菜单里的“新增页”最多创建 10 页，“删除当前页”至少保留 1 页。新页均为默认 5×3 空白板，各页独立保存线路、球员位置与排版。<br>
     <b>排版与输出：</b>第二行的“排版”下拉可切换 18 × 10 cm（24 格，6×4）、12.5 × 7 cm（12 格，4×3）、12.5 × 7 cm（15 格，5×3）；“更多”菜单里的“导出 PDF/PNG”会列出全部战术卡缩略图，可勾选最多 3 张（护腕容量）；“打印预览”按当前页输出，四周至少保留 3 mm 安全边。<br>
     <b>保存与清空：</b>“更多”菜单里的“保存”或 <b>Ctrl+S</b> 将全部页面写入本机浏览器存储，“载入”可随时恢复；“清空本格”需再点一次确认，“清空本页”会清空当前页全部格子。<br>
-    <b>云端模式：</b>打开网址需先输入团队共享口令；所有人读写同一份战术板。“刷新最新”拉取云端版本，“保存到云端”会在版本不一致时提示冲突，可拉取最新或强制覆盖。<br>
+    <b>云端（服务器模式）：</b>打开网址需先输入团队共享口令；所有人读写同一份战术板。第二行右侧的圆圈箭头拉取云端最新版本，第一行右侧显示当前云端版本号；“保存到云端”会在版本不一致时提示冲突，可拉取最新或强制覆盖。手机端“刷新/保存/退出”收在「更多」菜单。<br>
     <b>本地备份：</b>“更多”里的“保存/载入”使用本机浏览器存储；“导出数据/导入数据（JSON）”可应急备份、迁移或覆盖前留档。
   </p>
 </main>
@@ -1288,9 +1376,13 @@
         <div class="editor-heading">
           <h2 id="editorTitle">单格绘制</h2>
           <p>单击球员开始画线 · 单击线路编辑样式</p>
+          <div class="draw-hint" id="drawHint" role="status" aria-live="polite" hidden>
+            <span class="draw-hint-dot" aria-hidden="true"></span>绘制中 · 点框外结束
+          </div>
         </div>
 
-        <div class="toolbar-controls">
+        <div class="toolbar-controls" id="editorToolbarControls">
+          <div class="editor-mode-cluster" id="editorModeCluster">
           <div class="seg" role="group" aria-label="编辑模式">
             <button type="button" id="moveModeBtn" class="seg-btn" aria-pressed="false" title="移动球员（M）" aria-label="移动球员（M）">
               <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1322,8 +1414,9 @@
               </svg>
             </button>
           </div>
+          </div>
 
-          <span class="toolbar-divider" aria-hidden="true"></span>
+          <span class="toolbar-divider editor-more-divider" aria-hidden="true"></span>
 
           <div class="more-wrap">
             <button type="button" id="moreBtn" class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" title="更多操作" aria-label="更多操作">
@@ -1342,12 +1435,6 @@
                 </svg>
                 <span data-clear-label>清空本格</span>
               </button>
-              <button type="button" id="editorClearAllBtn" class="menu-item menu-item--danger" role="menuitem" title="清空本页全部路线">
-                <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 7h12"/><path d="M8 7V5h4v2"/><path d="m5 7 .8 13h8.4L15 7"/><path d="m17 3 4 4M21 3l-4 4"/>
-                </svg>
-                <span>清空本页</span>
-              </button>
               <div class="menu-sep" role="separator"></div>
               <button type="button" id="editorExportBtn" class="menu-item" role="menuitem" title="导出 PDF 或 PNG">
                 <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1360,7 +1447,8 @@
         </div>
       </div>
 
-      <div class="toolbar-context" id="styleToolbar" role="toolbar" aria-label="画线样式">
+      <div class="toolbar-context" id="styleToolbar" role="toolbar" aria-label="画线样式与编辑操作">
+        <div class="editor-style-cluster" id="editorStyleCluster">
         <div class="seg seg--sm seg--path" role="group" aria-label="路径类型">
           <button type="button" id="lineStyleBtn" class="seg-btn active" aria-pressed="true" title="直线折线" aria-label="直线折线">
             <svg class="od-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1502,21 +1590,6 @@
           </div>
         </div>
 
-        <div class="style-echo" id="styleEcho" role="status" aria-live="polite" aria-atomic="true" title="新建路线使用当前样式">
-          <span class="echo-marks" aria-hidden="true">
-            <span class="echo-end" id="styleEchoEnd" data-value="arrow">
-              <svg class="od-icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13"/><path d="m13 7 5 5-5 5"/></svg>
-              <svg class="od-icon i-bar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h12"/><path d="M15 7v10"/></svg>
-              <svg class="od-icon i-dot" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h11"/><circle cx="17.5" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>
-            </span>
-            <span class="echo-line" id="styleEchoLine" data-value="solid">
-              <svg class="od-icon i-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/></svg>
-              <svg class="od-icon i-dashed" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4M10 12h4M17 12h4"/></svg>
-              <svg class="od-icon i-zigzag" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5 6.5 9l3.5 6 3.5-6 3.5 6 3-4.5"/></svg>
-            </span>
-          </span>
-          <span class="echo-text echo-text--full" id="styleEchoText">新建默认</span>
-          <span class="echo-text echo-text--short" id="styleEchoTextShort">新建</span>
         </div>
       </div>
     </div>
@@ -1529,14 +1602,14 @@
   </div>
 
   <div class="drawing-hud" id="drawingHud" hidden>
-    <span>绘制中 · 点框外结束</span>
     <button type="button" id="finishDrawBtn">完成</button>
   </div>
 
   <p class="hint editor-hint">
     <b>模式：</b>「<b>移动球员</b>」(M) 拖动球员图标布阵；光标纵向距起球线 2px 内时，球员图标纵向吸附到线上，横向仍可自由移动；「<b>画路线</b>」(R) 用于画线，两个模式互斥、当前模式高亮。<br>
     <b>画线：</b>子模式「<b>直线</b>」单击无线路球员图标开始 → 单击落点添加转折点 → <b>右键或 Esc</b> 结束；触屏可<b>点画框外空白</b>或底部「完成」结束；「<b>曲线</b>」在无线路球员图标上<b>按住拖动</b>，抬起后自动生成平滑曲线。<br>
-    <b>样式：</b>「<b>末端</b>」箭头 / 短横线 / 圆点 ×「<b>线型</b>」实线 / 虚线 / 锯齿 可自由组合；未选线路时胶囊显示新建默认，单击已有线路后显示<b>编辑中 · 第 N 条</b>，点击空白处取消选中并恢复新建默认。清空本格收在「更多」菜单，需再点一次确认。<br>
+    <b>样式：</b>「<b>末端</b>」箭头 / 短横线 / 圆点 ×「<b>线型</b>」实线 / 虚线 / 锯齿 可自由组合；当前样式以按钮选中态为准，选中已有线路后修改会立即作用于该线路；点击空白处取消选中。清空本格收在「更多」菜单，需再点一次确认。<br>
+    <b>移动端：</b>绘制中第一行居中显示“绘制中 · 点框外结束”，点击格子外或底部「完成」即可结束绘制；第二行中间是路线样式，右侧是移动/画路线与撤销/回滚。<br>
     <b>转折点：</b>单击图标或线路显示转折点；<b>左键单击转折点继续绘制</b>（拖动可移动转折点），右键退出绘制；点击空白处收起转折点。曲线显示控制点，拖动即可调整弧度。路线起点随对应球员图标移动，不在转折点列表中单独拖拽。<br>
     <b>撤销 / 回滚：</b><b>↶ / Ctrl+Z</b> 撤销最近创建的转折点，<b>↷ / Ctrl+Shift+Z</b> 回滚；选中线路时只作用于该线路，未选中时按全部转折点创建顺序处理；未画线时按 <b>Esc</b> 或返回按钮回到 24 格页面。
   </p>
@@ -1616,7 +1689,8 @@
   const DASH_ON = 1.2;          // mm，虚线段长
   const DASH_OFF = 0.8;         // mm，虚线间隔
   const ZIG_AMP = 0.6;          // mm，zigzag 法向摆幅
-  const ZIG_STEP = 1.5;         // mm，zigzag 主轴步长
+  const ZIG_STEP = 1.0;         // mm，zigzag 主轴步长（更密）
+  const ZIG_TAIL = 2.6;         // mm，末端直段，避免末端压住锯齿
 
   /* 固定配色（无调色器） */
   const colors = {
@@ -1667,24 +1741,20 @@
   const lineCompactMenu = document.getElementById('lineCompactMenu');
   const lineCompactIcon = document.getElementById('lineCompactIcon');
   const lineCompactLabel = document.getElementById('lineCompactLabel');
-  const styleEcho = document.getElementById('styleEcho');
-  const styleEchoEnd = document.getElementById('styleEchoEnd');
-  const styleEchoLine = document.getElementById('styleEchoLine');
-  const styleEchoText = document.getElementById('styleEchoText');
-  const styleEchoTextShort = document.getElementById('styleEchoTextShort');
+  const drawHint = document.getElementById('drawHint');
+  const editorModeCluster = document.getElementById('editorModeCluster');
+  const editorToolbarControls = document.getElementById('editorToolbarControls');
+  const editorStyleCluster = document.getElementById('editorStyleCluster');
+  const editorMobileQuery = window.matchMedia('(max-width: 719px)');
   const moreBtn = document.getElementById('moreBtn');
   const moreMenu = document.getElementById('moreMenu');
   const editorClearBtn = document.getElementById('editorClearBtn');
-  const editorClearAllBtn = document.getElementById('editorClearAllBtn');
   const editorExportBtn = document.getElementById('editorExportBtn');
   const overviewMoreBtn = document.getElementById('overviewMoreBtn');
   const overviewMoreMenu = document.getElementById('overviewMoreMenu');
   const layoutToggleBtn = document.getElementById('layoutToggleBtn');
   const layoutMenu = document.getElementById('layoutMenu');
   const layoutToggleLabel = document.getElementById('layoutToggleLabel');
-  const selectionEcho = document.getElementById('selectionEcho');
-  const selectionEchoText = document.getElementById('selectionEchoText');
-  const selectionEchoTextShort = document.getElementById('selectionEchoTextShort');
   const clearCellBtn = document.getElementById('clearCellBtn');
   const clearAllBtn = document.getElementById('clearAllBtn');
   const pageSub = document.getElementById('pageSub');
@@ -1712,8 +1782,8 @@
   const importDataInput = document.getElementById('importDataInput');
   const refreshBtn = document.getElementById('refreshBtn');
   const saveCloudBtn = document.getElementById('saveCloudBtn');
-  const logoutBtn = document.getElementById('logoutBtn');
   const cloudStatus = document.getElementById('cloudStatus');
+  const logoutBtn = document.getElementById('logoutBtn');
   const cloudMenuGroup = document.getElementById('cloudMenuGroup');
   const mobileRefreshBtn = document.getElementById('mobileRefreshBtn');
   const mobileSaveCloudBtn = document.getElementById('mobileSaveCloudBtn');
@@ -1767,6 +1837,7 @@
   let lastTap = { time: 0, x: 0, y: 0, cellKey: '' };
   let wechatHintShown = false;
   let wechatPreviewOpen = false;
+  let historyCloseAt = 0;
 
   /* ================= 工具函数 ================= */
   const keyOf = (r, c) => r + ',' + c;
@@ -2127,25 +2198,6 @@
       lineCompactBtn.setAttribute('aria-label', label);
     }
 
-    if (styleEchoEnd) styleEchoEnd.dataset.value = end;
-    if (styleEchoLine) styleEchoLine.dataset.value = line;
-
-    const routeIndex = r ? activeCellRoutes().indexOf(r) : -1;
-    const routeNo = routeIndex >= 0 ? routeIndex + 1 : 0;
-    const editing = !!r && routeNo > 0;
-    const fullText = editing ? '编辑中 · 第 ' + routeNo + ' 条' : '新建默认';
-    const shortText = editing ? '第 ' + routeNo + ' 条' : '新建';
-    if (styleEchoText && styleEchoText.textContent !== fullText) styleEchoText.textContent = fullText;
-    if (styleEchoTextShort && styleEchoTextShort.textContent !== shortText) styleEchoTextShort.textContent = shortText;
-    if (styleEcho) {
-      styleEcho.classList.toggle('is-editing', editing);
-      styleEcho.style.borderColor = editing && colors[r.player] ? colors[r.player] : '';
-      styleEcho.title = editing
-        ? '正在编辑第 ' + routeNo + ' 条线路，修改样式会立即生效'
-        : '新建路线使用当前样式';
-      styleEcho.setAttribute('aria-label', fullText);
-    }
-
     document.querySelectorAll('.compact-option[data-dim]').forEach(btn => {
       const current = btn.dataset.dim === 'end' ? end : line;
       const selected = btn.dataset.value === current;
@@ -2154,7 +2206,6 @@
     });
 
     if (editorClearBtn) editorClearBtn.disabled = activeCellRoutes().length === 0;
-    if (editorClearAllBtn) editorClearAllBtn.disabled = Object.keys(state.routes).length === 0;
   }
 
   function setDrawEndStyle(v) {
@@ -2189,12 +2240,48 @@
   function updateRouteStyleVisibility() {
     const show = editMode === 'route';
     if (!styleToolbar) return;
-    styleToolbar.classList.toggle('is-collapsed', !show);
-    styleToolbar.setAttribute('aria-hidden', show ? 'false' : 'true');
-    styleToolbar.querySelectorAll('button').forEach(btn => {
-      btn.tabIndex = show ? 0 : -1;
-    });
+    const mobile = editorMobileQuery.matches;
+    const collapseRow = !show && !mobile;
+    styleToolbar.classList.toggle('is-collapsed', collapseRow);
+    styleToolbar.classList.toggle('styles-hidden', !show && mobile);
+    styleToolbar.setAttribute('aria-hidden', collapseRow ? 'true' : 'false');
+    if (editorStyleCluster) {
+      editorStyleCluster.setAttribute('aria-hidden', (!show && mobile) ? 'true' : 'false');
+    }
+    if (mobile) {
+      styleToolbar.querySelectorAll('.editor-style-cluster button').forEach(btn => {
+        btn.tabIndex = show ? 0 : -1;
+      });
+      if (editorModeCluster) {
+        editorModeCluster.querySelectorAll('button').forEach(btn => {
+          btn.tabIndex = 0;
+        });
+      }
+    } else {
+      styleToolbar.querySelectorAll('button').forEach(btn => {
+        btn.tabIndex = show ? 0 : -1;
+      });
+    }
     if (!show) closeAllMenus();
+  }
+
+  function applyEditorMobileLayout() {
+    if (!editorModeCluster || !editorToolbarControls || !styleToolbar) return;
+    if (editorMobileQuery.matches) {
+      if (editorModeCluster.parentElement !== styleToolbar) {
+        styleToolbar.appendChild(editorModeCluster);
+      }
+    } else if (editorModeCluster.parentElement !== editorToolbarControls) {
+      const moreDivider = editorToolbarControls.querySelector('.editor-more-divider');
+      editorToolbarControls.insertBefore(editorModeCluster, moreDivider || editorToolbarControls.firstChild);
+    }
+    updateRouteStyleVisibility();
+  }
+
+  if (editorMobileQuery.addEventListener) {
+    editorMobileQuery.addEventListener('change', applyEditorMobileLayout);
+  } else {
+    editorMobileQuery.addListener(applyEditorMobileLayout);
   }
 
   function setRouteStyle(next) {
@@ -2567,6 +2654,28 @@
     return out;
   }
 
+  // 锯齿线末端收一段直线进入终点，末端标记仍落在 p1
+  function applyZigzagTail(renderPts, p0, p1, tailLen) {
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const len = Math.hypot(dx, dy);
+    if (len <= tailLen + 1e-9) return renderPts;
+    const ux = dx / len;
+    const uy = dy / len;
+    const cut = len - tailLen;
+    while (renderPts.length > 2) {
+      const q = renderPts[renderPts.length - 1];
+      if ((q.x - p0.x) * ux + (q.y - p0.y) * uy <= cut + 1e-6) break;
+      renderPts.pop();
+    }
+    renderPts.push({ x: p1.x - ux * tailLen, y: p1.y - uy * tailLen });
+    const last = renderPts[renderPts.length - 1];
+    if (Math.hypot(last.x - p1.x, last.y - p1.y) > 1e-9) {
+      renderPts.push({ x: p1.x, y: p1.y });
+    }
+    return renderPts;
+  }
+
   function drawArrow(g, from, to, color) {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
@@ -2595,9 +2704,17 @@
   // 折线（直线、曲线采样、zigzag 渲染）按末端样式与线型绘制
   function drawStyledPolyline(g, basePts, color, lineStyle, endStyle) {
     if (!basePts || basePts.length < 2) return;
-    const renderPts = lineStyle === 'zigzag'
+    let renderPts = lineStyle === 'zigzag'
       ? zigzagPolyline(basePts, ZIG_AMP, ZIG_STEP)
       : basePts;
+    if (lineStyle === 'zigzag' && basePts.length >= 2) {
+      renderPts = applyZigzagTail(
+        renderPts,
+        basePts[basePts.length - 2],
+        basePts[basePts.length - 1],
+        ZIG_TAIL
+      );
+    }
     const a = renderPts[renderPts.length - 2];
     const b = renderPts[renderPts.length - 1];
 
@@ -2877,6 +2994,7 @@
 
     // 转折点空心圆只出现在绘制中 / 选中线路时
     drawEditorHandles();
+    syncDrawHint();
   }
 
   function drawEditorHandles() {
@@ -2910,9 +3028,16 @@
     }
   }
 
+  function syncDrawHint() {
+    if (!drawHint) return;
+    const active = !!state.editing && (!!state.drawing || !!strokePoints);
+    if (drawHint.hidden !== !active) drawHint.hidden = !active;
+  }
+
   function drawAll() {
     drawOverview();
     if (state.editing) drawEditor();
+    syncDrawHint();
   }
 
   /* ================= 画线收尾 ================= */
@@ -2993,25 +3118,6 @@
     const hasSel = !!state.selected;
     openEditorBtn.disabled = !hasSel;
     if (enterFab) enterFab.hidden = !hasSel;
-
-    const r = hasSel ? state.selected.r + 1 : 0;
-    const c = hasSel ? state.selected.c + 1 : 0;
-    const fullText = hasSel ? '已选 · 第 ' + r + ' 行 · 第 ' + c + ' 格' : '未选择格子';
-    const shortText = hasSel ? r + ' 行 · ' + c + ' 格' : '未选择';
-    if (selectionEchoText && selectionEchoText.textContent !== fullText) {
-      selectionEchoText.textContent = fullText;
-    }
-    if (selectionEchoTextShort && selectionEchoTextShort.textContent !== shortText) {
-      selectionEchoTextShort.textContent = shortText;
-    }
-    if (selectionEcho) {
-      selectionEcho.classList.toggle('is-editing', hasSel);
-      selectionEcho.title = hasSel
-        ? '已选第 ' + r + ' 行第 ' + c + ' 格，点击“进入绘制”开始画线'
-        : '单击画布中的格子以选中';
-      selectionEcho.setAttribute('aria-label', fullText);
-    }
-
     const selectedRoutes = hasSel
       ? (state.routes[keyOf(state.selected.r, state.selected.c)] || [])
       : [];
@@ -3019,7 +3125,7 @@
     if (clearAllBtn) clearAllBtn.disabled = Object.keys(state.routes).length === 0;
   }
 
-  function openEditor(cell) {
+  function openEditor(cell, fromHistory = false) {
     if (!cell || state.editing) return;
     if (state.drawing) finishDrawing(true);
     if (strokePoints) cancelStroke();
@@ -3045,9 +3151,17 @@
       drawEditor();
       editorCanvas.focus({ preventScroll: true });
     });
+    if (!fromHistory) {
+      const cur = history.state;
+      if (!(cur && cur.flagBoardEditor && cur.r === cell.r && cur.c === cell.c)) {
+        try {
+          history.pushState({ flagBoardEditor: true, r: cell.r, c: cell.c }, '', location.href);
+        } catch (_) {}
+      }
+    }
   }
 
-  function closeEditor() {
+  function closeEditor(fromHistory = false) {
     if (!state.editing) return;
     if (state.drawing) finishDrawing(true);
     if (strokePoints) cancelStroke();
@@ -3065,6 +3179,31 @@
     resetClearConfirms();
     drawAll();
     requestAnimationFrame(() => overviewCanvas.focus());
+    if (!fromHistory && history.state && history.state.flagBoardEditor) {
+      historyCloseAt = performance.now();
+      try { history.back(); } catch (_) { historyCloseAt = 0; }
+    }
+  }
+
+  window.addEventListener('popstate', ev => {
+    // 忽略程序化 closeEditor() 触发的回退，避免关闭后立即打开新格被误关
+    if (historyCloseAt && performance.now() - historyCloseAt < 1000) {
+      historyCloseAt = 0;
+      return;
+    }
+    const st = ev.state;
+    if (st && st.flagBoardEditor) {
+      if (!state.editing || state.editing.r !== st.r || state.editing.c !== st.c) {
+        openEditor({ r: st.r, c: st.c }, true);
+      }
+      return;
+    }
+    if (state.editing) closeEditor(true);
+  });
+
+  // 刷新后当前历史项可能仍带单格标记，但页面已回到主页；重置为主页状态
+  if (history.state && history.state.flagBoardEditor) {
+    try { history.replaceState(null, '', location.href); } catch (_) {}
   }
 
   function handleEditorViewportChange() {
@@ -3386,12 +3525,21 @@
     drawAll();
   });
 
-  // 点单格画框外任意空白结束绘制（移动端右键替代）
+  // 点单格画框外任意空白结束绘制（移动端右键替代，iPad 同样适用）
   editorView.addEventListener('pointerdown', ev => {
     if (!state.editing) return;
     const t = ev.target;
     if (t && t.closest &&
-        t.closest('canvas, button, input, select, textarea, a, .popover-menu, .export-modal')) return;
+        t.closest('canvas, button, input, select, textarea, a, label, .popover-menu, .export-modal, .login-overlay')) return;
+    if (strokePoints) {
+      const pts = strokePoints;
+      const player = strokePlayer;
+      cancelStroke();
+      if (pts.length >= 2) commitCurveRoute(pts, player, strokeEndStyle, strokeLineStyle);
+      drawAll();
+      updateTurnButtons();
+      return;
+    }
     if (state.drawing) {
       finishDrawing(true);
       drawAll();
@@ -3557,10 +3705,6 @@
     });
   });
 
-  editorClearAllBtn.addEventListener('click', () => {
-    closeAllMenus();
-    clearActivePageRoutes();
-  });
   editorExportBtn.addEventListener('click', () => {
     closeAllMenus();
     openExportModal();
@@ -4139,9 +4283,8 @@
       return;
     }
     const time = formatCloudTime(CLOUD.updatedAt);
-    const suffix = time ? ' · ' + time : (CLOUD.revision === 0 ? ' · 尚未保存' : '');
-    cloudStatus.textContent = '云端 r' + CLOUD.revision + suffix;
-    cloudStatus.title = '版本 r' + CLOUD.revision + (time ? '，最后保存于 ' + time : '');
+    cloudStatus.textContent = '版本 r' + CLOUD.revision;
+    cloudStatus.title = '云端版本 r' + CLOUD.revision + (time ? '，最后保存于 ' + time : '');
   }
 
   function showAuth(message) {
@@ -4538,6 +4681,7 @@
     const dashOff = DASH_OFF * f.s * A;
     const zigAmp = ZIG_AMP * f.s * A;
     const zigStep = ZIG_STEP * f.s * A;
+    const zigTail = ZIG_TAIL * f.s * A;
 
     ops.push('1 J 1 j');
     for (let r = 0; r < f.rows; r++) {
@@ -4590,9 +4734,17 @@
             const basePts = type === 'curve'
               ? curveToPolyline(nodes).map(n => pt(c * CELL_W + n.x, r * CELL_H + n.y))
               : pts;
-            const renderPts = lineStyle === 'zigzag'
+            let renderPts = lineStyle === 'zigzag'
               ? zigzagPolyline(basePts, zigAmp, zigStep)
               : basePts;
+            if (lineStyle === 'zigzag' && basePts.length >= 2) {
+              renderPts = applyZigzagTail(
+                renderPts,
+                basePts[basePts.length - 2],
+                basePts[basePts.length - 1],
+                zigTail
+              );
+            }
             const a = renderPts[renderPts.length - 2];
             const b = renderPts[renderPts.length - 1];
             const len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -5015,11 +5167,22 @@
     else exportPNG(indices);
   }
 
+  function applyOverviewLayout() {
+    const context = document.getElementById('overviewContext');
+    const controls = document.getElementById('overviewToolbarControls');
+    if (!context || !controls) return;
+    if (controls.parentElement !== context) {
+      context.appendChild(controls);
+      controls.classList.add('overview-actions');
+    }
+    const moreWrap = controls.querySelector('.more-wrap');
+    if (moreWrap && controls.lastElementChild !== moreWrap) {
+      controls.appendChild(moreWrap);
+    }
+  }
+
   function applyLayoutUI() {
     const L = activeLayout();
-    const f = overviewFit();
-    const cw = (CELL_W * f.s).toFixed(1);
-    const ch = (CELL_H * f.s).toFixed(1);
     const total = L.cols * L.rows;
     const layoutTitle = '排版：' + L.label + ' · ' + L.cols + '×' + L.rows + ' · ' + total + ' 格';
     if (layoutToggleLabel) layoutToggleLabel.textContent = total + ' 格';
@@ -5032,9 +5195,7 @@
         btn.setAttribute('aria-checked', String(active));
       });
     }
-    const subset = layoutKey === 'large' ? '' : ' · 仅显示 24 格左上区域 ' + total + ' 格';
-    pageSub.textContent = L.label + ' · ' + total + ' 格（' + L.cols + '×' + L.rows + '）' +
-      subset + ' · 单格约 ' + cw + ' × ' + ch + ' mm · 白底打印版';
+    pageSub.textContent = L.label;
     document.documentElement.style.setProperty('--print-w', L.w + 'mm');
     document.documentElement.style.setProperty('--print-h', L.h + 'mm');
     document.getElementById('pageSizeStyle').textContent =
@@ -5133,7 +5294,7 @@
     if (state.selected) openEditor(state.selected);
   });
 
-  backBtn.addEventListener('click', closeEditor);
+  backBtn.addEventListener('click', () => closeEditor());
 
   document.getElementById('printBtn').addEventListener('click', () => {
     window.print();
@@ -5150,13 +5311,14 @@
   });
 
   /* ================= 启动 ================= */
+  applyOverviewLayout();
   autoLoadOnStartup();
   updateOverviewCanvasSize();
   applyLayoutUI();
   updatePageUI();
   updateSelectionUI();
   updateModeButtons();
-  updateRouteStyleVisibility();
+  applyEditorMobileLayout();
   updateTurnButtons();
   resetClearConfirms();
   drawAll();
