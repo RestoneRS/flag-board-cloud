@@ -3245,7 +3245,7 @@
 
   function openEditor(cell, fromHistory = false) {
     if (!cell || state.editing) return;
-    if (cellSortActive) exitCellSort(true);
+    if (cellSortActive) exitCellSort();
     if (state.drawing) finishDrawing(true);
     if (strokePoints) cancelStroke();
     state.dragNode = null;
@@ -3637,7 +3637,6 @@
       updateSelectionUI();
       drawOverview();
       buildCellSortOverlay();
-      showToast('已互换两格内容');
     };
 
     if (reduced) { finish(); return; }
@@ -3658,7 +3657,6 @@
     if (cellSortBusy) return;
     if (cellSortPick && cellSortPick.r === r && cellSortPick.c === c) {
       clearCellSortPick();
-      showToast('已取消选择');
       return;
     }
     if (cellSortPick) {
@@ -3670,7 +3668,6 @@
       updateSelectionUI();
       drawOverview();
       buildCellSortOverlay();
-      showToast('已互换两格内容');
       if (fromKeyboard) {
         const entry = cellSortCards.get(keyOf(r, c));
         if (entry) entry.card.focus({ preventScroll: true });
@@ -3683,7 +3680,6 @@
       entry.card.classList.add('is-picked');
       entry.card.setAttribute('aria-pressed', 'true');
     }
-    showToast('已选一格，再点另一格完成互换');
   }
 
   function onCellSortKeyDown(ev) {
@@ -3725,10 +3721,9 @@
     updateSelectionUI();
     drawOverview();
     buildCellSortOverlay();
-    showToast('排版模式：拖动格子到另一格即可互换');
   }
 
-  function exitCellSort(immediate) {
+  function exitCellSort() {
     if (!cellSortActive) return;
     const hadFocus = !!(cellSortLayer && cellSortLayer.contains(document.activeElement));
     removeCellSortWindowListeners();
@@ -3743,7 +3738,6 @@
     cellSortCards = new Map();
     setCellSortButtonState(false);
     if (hadFocus && cellSortBtn) cellSortBtn.focus({ preventScroll: true });
-    if (!immediate) showToast('已退出排版模式');
   }
 
   if (cellSortBtn) {
@@ -3752,6 +3746,16 @@
       else enterCellSort();
     });
   }
+
+  // 排版模式下，点击战术卡范围外自动退出
+  document.addEventListener('pointerdown', ev => {
+    if (!cellSortActive) return;
+    if (ev.target instanceof Element) {
+      if (cellSortBtn && cellSortBtn.contains(ev.target)) return;
+      if (boardWrap && boardWrap.contains(ev.target)) return;
+    }
+    exitCellSort();
+  }, true);
 
   /* ================= 单格页交互 ================= */
   editorCanvas.addEventListener('pointerdown', ev => {
@@ -4290,7 +4294,7 @@
   }
 
   function clearActivePageRoutes() {
-    if (cellSortActive) exitCellSort(true);
+    if (cellSortActive) exitCellSort();
     if (state.drawing) finishDrawing(false);
     if (Object.keys(state.routes).length === 0) return;
     if (!confirm('确定清空本页全部格子的路线吗？')) return;
@@ -4372,7 +4376,7 @@
   }
 
   function refreshOverviewUI() {
-    if (cellSortActive) exitCellSort(true);
+    if (cellSortActive) exitCellSort();
     updateOverviewCanvasSize();
     applyLayoutUI();
     updatePageUI();
@@ -5708,7 +5712,7 @@
 
   function setLayout(nextKey) {
     if (!LAYOUTS[nextKey] || nextKey === layoutKey) return;
-    if (cellSortActive) exitCellSort(true);
+    if (cellSortActive) exitCellSort();
     layoutKey = nextKey;
     syncActivePage();
     const L = activeLayout();
@@ -5806,7 +5810,7 @@
   });
 
   window.addEventListener('beforeprint', () => {
-    if (cellSortActive) exitCellSort(true);
+    if (cellSortActive) exitCellSort();
     if (state.drawing) finishDrawing(true);
     isPrinting = true;
     drawAll();
